@@ -1,5 +1,5 @@
 /* Reef Quest: solid colors shared by the portal, lessons and optional practice. */
-:root { --reef-blue:#155eef; --reef-teal:#0f766e; --reef-coral:#c84335; --reef-gold:#fbbf24; --reef-violet:#7c3aed; --reef-navy:#12324a; --reef-bg:#f1f8fc; --reef-border:#ccdde8; --reef-muted:#4d687b; --color-primary:var(--reef-blue); --color-primary-deep:#123e9e; --color-background:var(--reef-bg); --color-foreground:var(--reef-navy); --color-muted-text:var(--reef-muted); --color-border:var(--reef-border); --color-surface:#fff; --color-surface-soft:#edf4ff; }
+:root { --reef-blue:#155eef; --reef-teal:#0f766e; --reef-coral:#c84335; --reef-gold:#fbbf24; --reef-violet:#7c3aed; --reef-navy:#12324a; --reef-bg:#f1f8fc; --reef-border:#ccdde8; --reef-muted:#425b6e; --color-primary:var(--reef-blue); --color-primary-deep:#123e9e; --color-background:var(--reef-bg); --color-foreground:var(--reef-navy); --color-muted-text:var(--reef-muted); --color-border:var(--reef-border); --color-surface:#fff; --color-surface-soft:#edf4ff; }
 body { background:var(--reef-bg); color:var(--reef-navy); }
 .is-authenticated .portal-header { background:var(--reef-navy); }
 .is-authenticated .portal-nav button { border-radius:10px; color:#c8dce9; }
@@ -115,8 +115,15 @@ html[data-aq-motion=off] *,html[data-aq-motion=off] *::before,html[data-aq-motio
 .sidebar-install svg { flex:none; width:20px; height:20px; }
 #portalSidebar .sidebar-install[hidden] { display:none !important; }
 #aquaPortal:not(.is-authenticated) .sidebar-install, .is-desktop-collapsed .sidebar-install span { display:none; }
-.is-authenticated .dashboard-system-status.is-offline:not([hidden]) { display:flex; }
+.is-authenticated .dashboard-system-status { display:flex; align-items:center; gap:8px; margin-left:0; padding:6px 8px; }
+.dashboard-system-status-label[hidden] { display:none !important; }
 .is-offline .dashboard-system-status-label { display:inline; color:#763a05; }
+.learning-module-card__body,.learning-module-manager-card { color:var(--reef-navy); }
+.learning-module-card__body p,.learning-module-card__body small,.species-card-topline small { color:var(--reef-muted); }
+.workspace-table-disclosure > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; cursor:pointer; list-style:none; color:var(--reef-navy); font-weight:700; }
+.workspace-table-disclosure > summary::-webkit-details-marker { display:none; }
+.workspace-table-disclosure[open] > summary { margin-bottom:12px; }
+.record-list-disclosure[open] .record-pager { margin-top:12px; }
 .is-authenticated .portal-page > :is(.workspace-panel,.portal-page-title), .record-management .workspace-panel { padding:clamp(16px, 2vw, 24px); }
 .workspace-data-scroll { max-width:100%; overflow-x:auto; }
 .workspace-data-table { width:100%; border-collapse:collapse; color:var(--reef-navy); }

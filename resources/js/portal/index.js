@@ -265,9 +265,12 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
   function updateNetworkStatus() {
     const online = navigator.onLine;
     if (!online) state.readinessConfirmed = false;
-    elements.systemStatus.hidden = online;
     elements.systemStatus.classList.toggle('is-offline', !online);
-    elements.systemStatus.querySelector('.dashboard-system-status-label').textContent = online ? '' : 'Offline';
+    elements.systemStatus.setAttribute('aria-label', online ? 'Online' : 'Offline');
+    elements.systemStatus.title = online ? 'Online' : 'Offline';
+    const statusLabel = elements.systemStatus.querySelector('.dashboard-system-status-label');
+    statusLabel.textContent = online ? '' : 'Offline';
+    statusLabel.hidden = online;
     const checklist = elements.dashboardContent?.querySelector('#studentOrientationPath');
     if (checklist && state.currentUser?.role === 'student') checklist.outerHTML = studentOrientationPath(bootstrap.tutorials, state.classes, { user: state.currentUser, packages: state.species, learningModules: state.learningModules, offline: !state.readinessConfirmed || bootstrap.offlineShell });
   }

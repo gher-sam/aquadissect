@@ -11,7 +11,7 @@ const actionLabel = { archive: 'Archive', restore: 'Restore', delete: 'Permanent
 export function mountRecordManagement(host, onChanged = () => {}) {
   if (!host || mounted.has(host)) return;
   mounted.add(host);
-  const state = { resource: 'students', view: 'current', q: '', page: 1, perPage: 25, auditPage: 1, auditOpen: false, data: { rows: [], total: 0, lastPage: 1, audit: [] }, selected: new Set(), action: 'archive', reason: '', loading: false, error: '', success: '' };
+  const state = { resource: 'students', view: 'current', q: '', page: 1, perPage: 25, auditPage: 1, auditOpen: false, recordsOpen: true, data: { rows: [], total: 0, lastPage: 1, audit: [] }, selected: new Set(), action: 'archive', reason: '', loading: false, error: '', success: '' };
   let sequence = 0;
   let review = null;
   let preparing = false;
@@ -34,11 +34,14 @@ export function mountRecordManagement(host, onChanged = () => {}) {
         <label class="portal-field">Rows${selector('perPage', {10:'10',25:'25',50:'50',100:'100'}, state.perPage)}</label>
       </form>
       <p class="record-selection-note">Select up to 100 records on this page. Changing the page or filters clears the selection.</p>
-      <div class="roster-table-scroll record-table" tabindex="0" role="region" aria-label="${e(resources[state.resource])}">
-        <table><caption>${e(resources[state.resource])}</caption><thead><tr><th><input type="checkbox" data-record-select-page aria-label="Select every record on this page" ${!state.data.rows.length ? 'disabled' : ''}></th><th scope="col">Record</th><th scope="col">Status</th></tr></thead>
-        <tbody>${state.data.rows.map(row => `<tr><td><input type="checkbox" data-record-id="${row.id}" aria-label="Select ${e(row.label)}" ${state.selected.has(row.id) ? 'checked' : ''}></td><td><strong>${e(row.label)}</strong><small>Record ${row.id}</small></td><td>${e(statusLabel(row.status))}</td></tr>`).join('') || '<tr><td colspan="3">No records match these filters.</td></tr>'}</tbody></table>
-      </div>
-      <div class="record-pager"><span>${state.data.total} records · Page ${state.page} of ${state.data.lastPage}</span><div><button type="button" class="portal-secondary" data-record-page="previous" ${state.page <= 1 ? 'disabled' : ''}>Previous</button><button type="button" class="portal-secondary" data-record-page="next" ${state.page >= state.data.lastPage ? 'disabled' : ''}>Next</button></div></div>
+      <details class="workspace-panel workspace-table-disclosure record-list-disclosure" ${state.recordsOpen ? 'open' : ''}>
+        <summary><span>${e(resources[state.resource])} (${state.data.total})</span><span class="roster-table-toggle" aria-hidden="true"></span></summary>
+        <div class="roster-table-scroll record-table" tabindex="0" role="region" aria-label="${e(resources[state.resource])}">
+          <table><caption>${e(resources[state.resource])}</caption><thead><tr><th><input type="checkbox" data-record-select-page aria-label="Select every record on this page" ${!state.data.rows.length ? 'disabled' : ''}></th><th scope="col">Record</th><th scope="col">Status</th></tr></thead>
+          <tbody>${state.data.rows.map(row => `<tr><td><input type="checkbox" data-record-id="${row.id}" aria-label="Select ${e(row.label)}" ${state.selected.has(row.id) ? 'checked' : ''}></td><td><strong>${e(row.label)}</strong><small>Record ${row.id}</small></td><td>${e(statusLabel(row.status))}</td></tr>`).join('') || '<tr><td colspan="3">No records match these filters.</td></tr>'}</tbody></table>
+        </div>
+        <div class="record-pager"><span>${state.data.total} records · Page ${state.page} of ${state.data.lastPage}</span><div><button type="button" class="portal-secondary" data-record-page="previous" ${state.page <= 1 ? 'disabled' : ''}>Previous</button><button type="button" class="portal-secondary" data-record-page="next" ${state.page >= state.data.lastPage ? 'disabled' : ''}>Next</button></div></div>
+      </details>
       <form data-record-review class="workspace-panel record-actions">
         <strong data-record-count>0 records selected on this page</strong>
         <label class="portal-field">Action${selector('action', {archive:'Archive selected',restore:'Restore selected',delete:'Permanently delete unused records'}, state.action)}</label>
@@ -51,6 +54,8 @@ export function mountRecordManagement(host, onChanged = () => {}) {
       </details>
     </div>`;
     host.querySelectorAll('input,select,textarea,button').forEach(control => { if (state.loading) control.disabled = true; });
+    const listDisclosure = host.querySelector('.record-list-disclosure');
+    listDisclosure.addEventListener('toggle', () => { if (listDisclosure.isConnected) state.recordsOpen = listDisclosure.open; });
     const audit = host.querySelector('.record-audit');
     audit.addEventListener('toggle', () => { if (audit.isConnected) state.auditOpen = audit.open; });
     updateSelection();

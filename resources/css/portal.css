@@ -781,40 +781,6 @@
   .module-step-actions button { width: 100%; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .learning-module-card,
-  .learning-module-manager-card,
-  .prompt-studio-form,
-  .prompt-output,
-  .safety-experience { border-color: #2f405c; background: #0d1442; box-shadow: 0 14px 38px rgb(0 0 0 / 25%); }
-  .module-audit-grid > div,
-  .module-review-summary,
-  .module-review-form,
-  .module-asset-form,
-  .override-panel,
-  .module-step-copy,
-  .module-activity label { border-color: #2f405c; color: #eaf4ff; background: #0e315b; }
-  .portal-field textarea,
-  .prompt-output textarea,
-  .handling-callout dl > div,
-  .module-hotspot,
-  .learner-override-form input { border-color: #2f405c; color: #eaf4ff; background: #0d1442; }
-  .module-step-progress button { border-color: #2f405c; color: #c9d9ea; background: #0e315b; }
-  .learning-module-card__body,
-  .learning-module-manager-card,
-  .prompt-studio-form,
-  .prompt-output,
-  .safety-experience { color: #eaf4ff; }
-  .class-module-summary { color: #eaf4ff; background: #0e315b; }
-  .module-step-summary { border-color: #2f405c; color: #eaf4ff; background: #0e315b; }
-  .module-step-summary__progress span,
-  .module-step-summary__titles span { color: #c9d9ea; }
-  .module-step-summary__progress strong { color: #8be1fc; }
-  .prerequisite-notice { border-color: #735f2c; color: #f5d78f; background: #3c3219; }
-  .handling-callout > strong,
-  .module-audit-grid dd { color: #8be1fc; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .module-scene__plane,
   .module-scene__tray,
@@ -2208,19 +2174,6 @@ form[aria-busy='true'] button[type='submit'] {
   .portal-confirm-dialog__actions button { width: 100%; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .portal-confirm-dialog,
-  .student-progress-table tr { border-color: #2f405c; color: #eaf4ff; background: #0d1442; }
-  .assignment-current-summary { color: #eaf4ff; background: #0e315b; }
-  .portal-confirm-dialog__icon { color: #8be1fc; background: #0e315b; }
-  .portal-confirm-dialog p,
-  .assignment-current-summary span,
-  .assignment-current-summary small,
-  .assignment-current-summary p,
-  .student-progress-table td::before { color: #c9d9ea; }
-  .assignment-current-summary li > span { color: #eaf4ff; }
-}
-
 #portalReturnButton {
   white-space: nowrap;
 }
@@ -3250,7 +3203,4 @@ form[aria-busy='true'] button[type='submit'] {
   .safety-experience .module-activity label { align-items: flex-start; }
   .safety-experience .module-activity input[type="radio"] { flex: 0 0 auto; margin-top: 5px; }
   .safety-experience .module-activity button[type="submit"] { width: 100%; white-space: normal; }
-}
-@media (prefers-color-scheme: dark) {
-  .safety-experience .module-step-intro { color: #bdcde3; }
 }

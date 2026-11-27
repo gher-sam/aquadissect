@@ -8,6 +8,20 @@
   box-shadow: 0 2px 8px #0e315b05;
 }
 .roster-data-panel > h2 { margin: 0 0 20px; font-size: 20px; }
+.roster-table-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.roster-table-disclosure > summary::-webkit-details-marker { display: none; }
+.roster-table-summary h2 { margin: 0; font-size: 20px; color: var(--color-primary-deep); }
+.roster-table-disclosure[open] .roster-table-toolbar { margin-top: 18px; }
+.roster-table-toggle::after { content: 'Show table \25B8'; font-size: 12px; font-weight: 600; color: var(--color-primary-deep); }
+details[open] > summary .roster-table-toggle::after { content: 'Hide table \25BE'; }
 .roster-table-toolbar, .roster-table-footer, .roster-table-pages {
   display: flex;
   align-items: center;

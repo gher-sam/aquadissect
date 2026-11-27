@@ -90,7 +90,7 @@ async function notifications(root, refreshCount, notify) {
   let updating = false;
   const render = async () => {
     const data = await request(`/api/notifications?page=${page}`);
-    root.innerHTML = `<section class="workspace-panel"><div class="workspace-toolbar"><h2>Inbox <small>${data.unread} unread</small></h2><button type="button" data-read-all ${data.unread ? '' : 'disabled'}>Mark all read</button></div>${notificationTable(data.notifications.data, true)}<div class="workspace-toolbar"><button type="button" data-notification-prev ${page === 1 ? 'disabled' : ''}>Previous</button><span>Page ${page} of ${data.notifications.last_page}</span><button type="button" data-notification-next ${page >= data.notifications.last_page ? 'disabled' : ''}>Next</button></div></section>`;
+    root.innerHTML = `<section class="workspace-panel"><div class="workspace-toolbar"><h2>Inbox <small>${data.unread} unread</small></h2><button type="button" data-read-all ${data.unread ? '' : 'disabled'}>Mark all read</button></div><details class="workspace-table-disclosure" open><summary><span>Notifications (${data.notifications.total ?? data.notifications.data.length})</span><span class="roster-table-toggle" aria-hidden="true"></span></summary>${notificationTable(data.notifications.data, true)}<div class="workspace-toolbar"><button type="button" data-notification-prev ${page === 1 ? 'disabled' : ''}>Previous</button><span>Page ${page} of ${data.notifications.last_page}</span><button type="button" data-notification-next ${page >= data.notifications.last_page ? 'disabled' : ''}>Next</button></div></details></section>`;
   };
   root.onclick = async event => {
     const button = event.target.closest('button'); if (!button || updating) return;

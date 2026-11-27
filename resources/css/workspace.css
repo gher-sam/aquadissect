@@ -235,19 +235,6 @@
  @media (hover:hover) { .tutorial-card:hover { transform:translateY(-3px); box-shadow:0 8px 22px #233a6612; } .tutorial-card:hover .tutorial-icon { transform:rotate(-4deg); } }
 }
 @keyframes tutorial-arrive { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
-@media(prefers-color-scheme:dark) {
- .tutorial-start,.tutorial-heading,.tutorial-card,.tutorial-panel { --tutorial-accent:#adc2ff; --tutorial-tint:#24375d; color:#e9f0fc; background:#152238; border-color:#415578; }
- .tutorial-tone-cyan { --tutorial-accent:#8bdcf5; --tutorial-tint:#173f50; }
- .tutorial-tone-amber { --tutorial-accent:#f3d189; --tutorial-tint:#47381e; }
- .tutorial-tone-violet { --tutorial-accent:#d2b7ff; --tutorial-tint:#382955; }
- .tutorial-tone-rose { --tutorial-accent:#ffbbd0; --tutorial-tint:#4a293a; }
- .tutorial-next,.tutorial-prerequisite,.tutorial-missing { background:#1d2d46; border-color:#415578; }
- .tutorial-start small,.tutorial-heading p,.tutorial-overview,.tutorial-length,.tutorial-next > span:not(.portal-kicker),.tutorial-card .tutorial-support,.tutorial-panel small { color:#c0cce0; }
- .tutorial-heading input { background:#111d30; color:#e9f0fc; border-color:#64799d; }
- .tutorial-card summary,.tutorial-panel .tutorial-step-count { color:#adc2ff; }
- .tutorial-instructions li,.tutorial-panel footer { border-color:#415578; }
- .tutorial-instructions li:last-child { border-color:transparent; }
-}
 @media(max-width:700px) { .tutorial-heading { padding:18px; } .tutorial-heading-intro { gap:12px; } .tutorial-heading-intro .tutorial-icon { width:40px; height:40px; } .tutorial-next { max-width:none; min-width:0!important; } .tutorial-card { padding:18px; } }
 
 /* Private source structure file browser. */
@@ -532,46 +519,6 @@
  .source-tree-meta { display:none; }
  .source-tree-group,.source-tree ul ul { margin-left:14px; }
  .source-tree-group::before,.source-tree ul ul::before { left:-7px; }
-}
-
-@media(prefers-color-scheme:dark) {
- .source-browser,.source-tree-header,.source-preview,.source-preview-header { border-color:#33435e; color:#e9f0fc; background:#111a2a; }
- .source-tree-pane { border-color:#33435e; background:#0e1726; }
- .source-tree-header h2,.source-preview-header h2,.source-preview-path { color:#f1f5ff; }
- #workspaceTool .source-filter-wrap input { border-color:#465873; color:#eff4ff; background:#172337; }
- #workspaceTool .source-filter-wrap input::placeholder { color:#a9b7cc; opacity:1; }
- .source-filter-icon { color:#a9bad2; }
- #workspaceTool .source-filter-clear { color:#c1cde0; background:transparent; }
- #workspaceTool .source-filter-clear:hover { color:#fff; background:#223251; }
- #workspaceTool .source-tree-actions button { border-color:#465873; color:#d9e4f5; background:#172337; }
- #workspaceTool .source-tree-actions button:hover { border-color:#7185aa; color:#fff; background:#223251; }
- .source-tree-count,.source-tree-status,.source-preview-meta { color:#b8c5d9; }
- .source-tree-group::before,.source-tree ul ul::before { background:#35445d; }
- #workspaceTool .source-tree-row { color:#d8e2f1; background:transparent; }
- #workspaceTool .source-tree-row:hover { border-color:#425574; color:#fff; background:#1b2941; }
- #workspaceTool .source-tree-row.is-selected,#workspaceTool .source-tree-row.selected,#workspaceTool .source-tree-row[aria-selected="true"] { border-color:#5972aa; color:#fff; background:#25385d; box-shadow:inset 3px 0 #87a4ff; }
- #workspaceTool .source-tree-row.is-loading,#workspaceTool .source-tree-row.loading,#workspaceTool .source-tree-row[aria-busy="true"] { color:#c0cde0; }
- .source-tree-chevron,.source-tree-icon,.source-tree-row.is-file .source-tree-icon,.source-tree-row.file .source-tree-icon { color:#a8b6cc; }
- .source-tree-row.is-folder .source-tree-icon,.source-tree-row.folder .source-tree-icon { color:#8da9ff; }
- .source-tree-meta { color:#aebbd0; }
- .source-tree-empty { border-color:#465873; color:#becadd; background:#172337; }
- .source-tree-empty strong,.source-preview-empty strong { color:#f0f5ff; }
- #workspaceTool .source-tree-empty button,#workspaceTool .source-back-to-files { border-color:#465873; color:#e1e9f5; background:#172337; }
- #workspaceTool .source-tree-empty button:hover,#workspaceTool .source-back-to-files:hover { border-color:#7185aa; color:#fff; background:#223251; transform:none; }
- .source-preview-status { border-color:#33435e; color:#c3cee0; background:#172337; }
- .source-preview-status.is-error { color:#ffb6c3; background:#451e2a; }
- .source-preview-empty { color:#b9c6da; }
- .source-preview-empty svg { color:#90a3c1; }
- .source-preview-code,.source-preview pre { color:#e4ecf8; background:#0d1522; }
- #workspaceTool .source-tree-row:focus-visible,
- #workspaceTool .source-filter-wrap input:focus-visible,
- #workspaceTool .source-filter-clear:focus-visible,
- #workspaceTool .source-tree-actions button:focus-visible,
- #workspaceTool .source-tree-empty button:focus-visible,
- .source-preview-header a:focus-visible,
- .source-preview-code:focus-visible,
- .source-preview pre:focus-visible,
- .source-back-to-files:focus-visible { outline-color:#9db3ff; box-shadow:0 0 0 5px #263a61; }
 }
 
 @media(prefers-reduced-motion:reduce) {

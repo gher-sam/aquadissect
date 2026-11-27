@@ -58,7 +58,7 @@
           <button class="dropdown-item" type="button" data-portal-signout>Sign out</button>
         </div>
       </div>
-      <div class="dashboard-system-status" id="dashboardSystemStatus" role="status" aria-live="polite" hidden><span aria-hidden="true"></span><span class="dashboard-system-status-label"></span></div>
+      <div class="dashboard-system-status" id="dashboardSystemStatus" role="status" aria-live="polite" aria-label="Online" title="Online"><span aria-hidden="true"></span><span class="dashboard-system-status-label" hidden></span></div>
       <button class="reef-motion-button" data-aq-motion-toggle type="button" aria-pressed="true"><i data-lucide="play" aria-hidden="true"></i><span data-aq-motion-label>Motion on</span></button>
     </div>
 
