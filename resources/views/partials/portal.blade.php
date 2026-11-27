@@ -5,7 +5,6 @@
       <span><strong>AquaDissect</strong><small>Guided aquatic anatomy learning</small></span>
     </button>
     <nav class="portal-nav" aria-label="Primary navigation">
-      <span class="portal-nav-section" data-role-nav="student,instructor,program_head,admin">Navigation</span>
       <button type="button" data-portal-page="home"><i class="portal-nav-icon" data-lucide="layout-dashboard"></i><span data-nav-label="home">Home</span></button>
       <span class="portal-nav-section" data-role-nav="student,instructor,program_head,admin">Learning</span>
       <button type="button" data-portal-page="library" data-role-nav="student,instructor,program_head,admin"><i class="portal-nav-icon" data-lucide="fish"></i><span data-nav-label="library">Species lessons</span></button>
@@ -27,6 +26,7 @@
       <button type="button" data-portal-page="access"><i class="portal-nav-icon" data-lucide="users"></i><span data-nav-label="access">Account roles</span></button>
       <button type="button" data-portal-page="about"><i class="portal-nav-icon" data-lucide="book-open"></i><span data-nav-label="about">Help &amp; guide</span></button>
     </nav>
+    <button class="sidebar-install" id="installAppButton" type="button" aria-label="Install app" hidden><i data-lucide="download" aria-hidden="true"></i><span>Install app</span></button>
     <div class="portal-sidebar-note">
       <span class="sidebar-note-icon" aria-hidden="true"><i data-lucide="fish"></i></span>
       <span><small>Lesson library</small><strong id="sidebarSpeciesCount">1 lesson ready</strong></span>
@@ -58,8 +58,7 @@
           <button class="dropdown-item" type="button" data-portal-signout>Sign out</button>
         </div>
       </div>
-      <button class="dashboard-install-button" id="installAppButton" type="button" hidden><i data-lucide="download"></i><span>Install app</span></button>
-      <div class="dashboard-system-status" id="dashboardSystemStatus" role="status" aria-live="polite"><span aria-hidden="true"></span><span class="dashboard-system-status-label">Online</span></div>
+      <div class="dashboard-system-status" id="dashboardSystemStatus" role="status" aria-live="polite" hidden><span aria-hidden="true"></span><span class="dashboard-system-status-label"></span></div>
       <button class="reef-motion-button" data-aq-motion-toggle type="button" aria-pressed="true"><i data-lucide="play" aria-hidden="true"></i><span data-aq-motion-label>Motion on</span></button>
     </div>
 

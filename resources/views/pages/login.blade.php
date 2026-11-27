@@ -55,8 +55,8 @@
           <p class="login-mobile-description">Guided fish anatomy learning</p>
         </div>
         <figure class="login-discovery-figure">
-          @include('partials.rabbitfish-focus')
-          <figcaption>Rabbitfish · Guided preparation</figcaption>
+          <img src="{{ asset('images/rabbitfish-login.webp') }}" width="904" height="602" alt="Illustration of a gold-spotted rabbitfish">
+          <figcaption>Rabbitfish (danggit) · AI-generated illustration</figcaption>
         </figure>
         <p class="login-discovery-steps">Observe <span aria-hidden="true">/</span> Identify <span aria-hidden="true">/</span> Prepare</p>
         <p class="login-discovery-note">Supports faculty-supervised laboratory learning.</p>

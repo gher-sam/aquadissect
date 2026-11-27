@@ -1,5 +1,5 @@
 // UI preferences contain no account or learning data.
-export function setupNavigationGroups(portal) {
+export function setupNavigationGroups(portal, role) {
   if (!portal.classList.contains('is-authenticated')) return;
   const navigation = portal.querySelector('.portal-nav');
   if (navigation.dataset.grouped) return;
@@ -16,7 +16,8 @@ export function setupNavigationGroups(portal) {
     button.setAttribute('aria-controls',body.id);
     button.innerHTML=`<span>${heading.textContent}</span><span class="navigation-chevron" aria-hidden="true">⌄</span>`;
     heading.before(group); group.append(button,body); links.forEach(link=>body.append(link)); heading.remove();
-    const key=`aquadissect-navigation-${index}`;
+    // The former first group contained only Home. Keep the remaining preference keys.
+    const key=`aquadissect-navigation-${index + 1}`;
     let closed=false;
     try { closed=localStorage.getItem(key)==='closed'; } catch { /* Preferences are optional. */ }
     if (body.querySelector('.is-active') || body.querySelector(`[data-portal-page="${window.AQUADISSECT_BOOTSTRAP?.page}"]`)) closed=false;
@@ -26,4 +27,11 @@ export function setupNavigationGroups(portal) {
     // Page activation may run after the shell is initialized.
     new MutationObserver(()=>{ if(body.querySelector('.is-active')) show(true); }).observe(body,{subtree:true,attributes:true,attributeFilter:['class']});
   });
+  const scrollKey = `aquadissect-sidebar-scroll-${role}`;
+  try {
+    navigation.scrollTop = Number(sessionStorage.getItem(scrollKey)) || 0;
+    window.addEventListener('pagehide', () => {
+      try { sessionStorage.setItem(scrollKey, String(navigation.scrollTop)); } catch { /* Storage is optional. */ }
+    });
+  } catch { /* Navigation also works without browser storage. */ }
 }

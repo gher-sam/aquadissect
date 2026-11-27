@@ -14,6 +14,7 @@ export async function setupProgressiveWebApp({ installButton, notify }) {
   let installPrompt = null;
   const setInstallButton = (visible, label = 'Install app') => {
     installButton.hidden = !visible || isStandalone();
+    installButton.setAttribute('aria-label', label);
     installButton.querySelector('span').textContent = label;
   };
 

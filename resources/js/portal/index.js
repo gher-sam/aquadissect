@@ -17,7 +17,7 @@ import { request, appUrl } from './api.js';
 import { mountReefQuest } from './reefQuest.js';
 import { reefDashboardView } from './reefQuestView.js';
 import { motionAllowed } from '../motionPreferences.js';
-import { adminDashboard, adminRosterView, classCards, instructorDashboard, managerView, speciesLibrary, studentOrientationPath } from './dashboards.js';
+import { pendingInstructorRows, setupAdminRosterTables, setupClassStudentTables, adminDashboard, adminRosterView, classCards, instructorDashboard, managerView, speciesLibrary, studentOrientationPath } from './dashboards.js';
 import { escapeHtml, titleCase } from './format.js';
 import { createModuleExperience, closeModuleExperience, promptStudio, safetyWorkspace } from './safetyTools.js';
 import {
@@ -265,8 +265,9 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
   function updateNetworkStatus() {
     const online = navigator.onLine;
     if (!online) state.readinessConfirmed = false;
+    elements.systemStatus.hidden = online;
     elements.systemStatus.classList.toggle('is-offline', !online);
-    elements.systemStatus.querySelector('.dashboard-system-status-label').textContent = online ? 'Online' : 'Offline';
+    elements.systemStatus.querySelector('.dashboard-system-status-label').textContent = online ? '' : 'Offline';
     const checklist = elements.dashboardContent?.querySelector('#studentOrientationPath');
     if (checklist && state.currentUser?.role === 'student') checklist.outerHTML = studentOrientationPath(bootstrap.tutorials, state.classes, { user: state.currentUser, packages: state.species, learningModules: state.learningModules, offline: !state.readinessConfirmed || bootstrap.offlineShell });
   }
@@ -321,7 +322,10 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
     elements.menuButton.setAttribute('aria-label', shouldOpen ? 'Close navigation' : desktopExpanded ? 'Collapse navigation' : 'Open navigation');
     if (shouldOpen) {
       sidebarReturnFocus = document.activeElement;
-      requestAnimationFrame(() => elements.sidebar.querySelector('.portal-nav button:not([hidden])')?.focus());
+      requestAnimationFrame(() => {
+        const current = elements.sidebar.querySelector('.portal-nav .is-active') || elements.sidebar.querySelector('.portal-nav button:not([hidden])');
+        current?.focus({ preventScroll: true });
+      });
     } else if (wasOpen && restoreFocus) {
       (sidebarReturnFocus instanceof HTMLElement ? sidebarReturnFocus : elements.menuButton).focus();
       sidebarReturnFocus = null;
@@ -350,9 +354,9 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
     }
   }
 
-  function assignmentView() {
+  function assignmentView(classes = state.classes) {
     const published = state.species.filter((item) => item.status === 'published');
-    const activeClasses = state.classes.filter((item) => item.status === 'active');
+    const activeClasses = classes.filter((item) => item.status === 'active');
     if (!activeClasses.length) return '<div class="empty-state"><strong>No assigned section is available</strong><span>Ask the administrator to assign you to an active MB 304L section.</span></div>';
     if (!published.length) return '<div class="empty-state assignment-empty-state"><strong>No published species lesson is ready</strong><span>Complete the review and publication steps in Species content before assigning a lesson.</span><button class="portal-secondary" type="button" data-portal-page="manager">Open Species content</button></div>';
     return `<div class="assignment-grid">${activeClasses.map((course) => {
@@ -402,6 +406,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
             ? `<div class="workspace-panel"><h2>Academic oversight</h2><p>${state.classes.length} sections available for review. Content decisions require an independent review; administrators handle publication.</p><div class="package-actions"><button type="button" class="portal-primary" data-portal-page="classes">Review sections</button><button type="button" class="portal-secondary" data-portal-page="reports">View learning reports</button><button type="button" class="portal-secondary" data-portal-page="manager">Review species content</button><button type="button" class="portal-secondary" data-portal-page="safety">Review Safety &amp; Tools</button></div></div>`
             : adminDashboard(state.pendingUsers, state.species, state.classes);
       elements.dashboardContent.insertAdjacentHTML(user.role === 'student' ? 'beforeend' : 'afterbegin', user.role === 'student' ? studentOrientationPath(bootstrap.tutorials, state.classes, { user, packages: state.species, learningModules: state.learningModules, offline: !state.readinessConfirmed || bootstrap.offlineShell || !navigator.onLine }) : startHereCard(bootstrap.tutorials));
+      if (user.role === 'admin') setupRosterTables(elements.dashboardContent, { approvals: { url: '/api/admin/pending-instructors', renderRows: pendingInstructorRows } });
       reefQuest?.destroy(); reefQuest = null;
       if (user.role === 'student') reefQuest = mountReefQuest(elements.dashboardContent.querySelector('#reefQuest'), { getState: () => state, openPackage });
     }
@@ -410,16 +415,22 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
       elements.safety.hidden = false;
       elements.safetyExperience.hidden = true;
       elements.safety.innerHTML = safetyWorkspace(state.learningModules, state.currentUser?.role, state.currentUser, { classes: state.classes });
-      if (state.currentUser?.role !== 'student') cardsToTable(elements.safety, '.learning-module-manager-card', 'safety-records', 'Safety module versions', state.learningModules);
+      if (state.currentUser?.role !== 'student') cardsToTable(elements.safety, '.learning-module-manager-card', 'safety-records', 'Safety module versions', {
+        url: '/api/learning-modules?table=safety-records',
+        render: rows => safetyWorkspace(rows, state.currentUser.role, state.currentUser, { classes: state.classes }),
+      });
     }
     if (name === 'classes') {
       elements.classes.innerHTML = classCards(state.classes, state.currentUser?.role);
       void mountAssessmentPanel(elements.classes, state);
-      if (state.currentUser?.role !== 'student') cardsToTable(elements.classes, '.class-card', 'classes', 'Class sections', state.classes);
+      if (state.currentUser?.role !== 'student') cardsToTable(elements.classes, '.class-card', 'classes', 'Class sections', {
+        url: '/api/classes?table=classes', render: rows => classCards(rows, state.currentUser.role),
+        afterRender: container => setupClassStudentTables(container, state.classes, state.currentUser.role),
+      });
     }
     if (name === 'roster' && elements.roster) {
       elements.roster.innerHTML = adminRosterView(state.adminRoster, state.rosterPreview, state.activationCodes, state.rosterError, appUrl('/admin/email-delivery'));
-      setupRosterTables(elements.roster);
+      setupAdminRosterTables(elements.roster, state.adminRoster);
       setupStudentCodeBatch(elements.roster, state.adminRoster?.classes || [], confirmPortalAction);
       setupBulkRoster(elements.roster, state.adminRoster?.classes || [], state.currentUser?.id, async result => {
         state.activationCodes = result.activationCodes || [];
@@ -428,7 +439,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
     }
     if (name === 'assignments') {
       elements.assignments.innerHTML = assignmentView();
-      cardsToTable(elements.assignments, '.assignment-card', 'activities', 'Class activities', state.classes.filter(c=>c.status==='active'));
+      cardsToTable(elements.assignments, '.assignment-card', 'activities', 'Class activities', { url: '/api/classes?table=activities', render: rows => assignmentView(rows) });
     }
     if (name === 'downloads' && bootstrap.offlineShell && !state.offlineMediaReady) {
       elements.downloads.innerHTML = '<p class="offline-preparation-note" role="status">Checking this account’s prepared lessons…</p>';
@@ -480,7 +491,14 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
     }
     if (name === 'manager') {
       elements.manager.innerHTML = managerView(state.species, state.currentUser?.role, state.currentUser);
-      cardsToTable(elements.manager, '.species-card', 'content', 'Species content versions');
+      cardsToTable(elements.manager, '.species-card', 'content', 'Species content versions', {
+        url: '/api/species?table=content', render: rows => speciesLibrary(rows, { manager: true, currentUser: state.currentUser, isAdmin: state.currentUser.role === 'admin' }),
+      });
+      const draftId = new URLSearchParams(window.location.search).get('draft');
+      const draft = state.species.find(item => item.status === 'draft' && String(item.id) === draftId);
+      if (draft && ['instructor', 'admin'].includes(state.currentUser.role)) {
+        elements.manager.insertAdjacentHTML('afterbegin', `<section class="workspace-panel"><h2>Saved guided lesson · v${escapeHtml(draft.version)}</h2><button class="portal-primary" type="button" data-submit-package="${draft.id}">Send for faculty review</button></section>`);
+      }
     }
     if (name === 'prompt-studio') elements.promptStudio.innerHTML = promptStudio(state.learningModules);
 

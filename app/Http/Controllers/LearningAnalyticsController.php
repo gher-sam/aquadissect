@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TablePage;
+
 use App\Http\Requests\LearningReportRequest;
 use App\Services\Reports\LearningReport;
 use App\Services\Reports\ReportExports;
@@ -21,6 +23,16 @@ class LearningAnalyticsController extends Controller
     {
         $data = $request->validated();
         $report = $reports->build($request->user(), $data);
+        if ($request->input('table') === 'support') {
+            return TablePage::from($request, $report['support'], fn ($row) => [
+                $row['learner'].' '.$row['studentId'], $row['section'].' '.$row['activity'], implode(' ', $row['reasons']), $row['latestScore'] ?? $row['status'],
+            ]);
+        }
+        if ($request->input('table') === 'assessments') {
+            return TablePage::from($request, $report['assessments'], fn ($row) => [
+                $row['title'].' '.$row['instrumentVersion'], $row['matchedPairs'], $row['preMean'], $row['postMean'], $row['difference'], $row['unpairedLearners'].' / '.$row['voidedAttempts'],
+            ]);
+        }
         $rows = collect($report['rows']);
         if ($request->filled('search')) {
             $search = mb_strtolower($data['search']);
@@ -32,9 +44,7 @@ class LearningAnalyticsController extends Controller
         $size = (int) ($data['perPage'] ?? 25);
         $page = (int) ($data['page'] ?? 1);
 
-        return response()->json(['rows' => $rows->slice(($page - 1) * $size, $size)->values(), 'total' => $rows->count(),
-            'page' => $page, 'perPage' => $size, 'lastPage' => max(1, (int) ceil($rows->count() / $size))])
-            ->header('Cache-Control', 'private, no-store');
+        return TablePage::result($rows, $size, $page);
     }
 
     public function export(LearningReportRequest $request, LearningReport $reports, ReportExports $exports)

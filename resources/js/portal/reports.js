@@ -1,8 +1,9 @@
+import { setupRosterTables } from './rosterTables.js';
 import { Chart, BarController, LineController, BarElement, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend, Filler } from 'chart.js';
 import { request, appUrl } from './api.js';
 import { escapeHtml as e } from './format.js';
 import { signOutPending } from './sessionAccess.js';
-import { reportChartDefinitions, overviewView, supportView, assessmentsView, recordsView, reportDate, reportColors } from './reportView.js';
+import { reportSupportRows, reportAssessmentsRows, reportChartDefinitions, overviewView, supportView, assessmentsView, recordsView, reportDate, reportColors } from './reportView.js';
 import universityLogo from '../../reports/branding/university.png';
 import '../../css/reports.css';
 import { motionAllowed, onMotionChange } from '../motionPreferences.js';
@@ -74,6 +75,13 @@ export async function mountReports(root, user, notify) {
     tab = key;
     root.querySelectorAll('[data-report-tab]').forEach(b => { const selected = b.dataset.reportTab === key; b.setAttribute('aria-selected', String(selected)); b.tabIndex = selected ? 0 : -1; if (selected && focus) b.focus(); });
     root.querySelectorAll('[role="tabpanel"]').forEach(panel => { panel.hidden = panel.id !== `report-panel-${key}`; });
+    if (applied && ['support', 'assessments'].includes(key)) {
+      const params = new URLSearchParams(applied);
+      params.set('table', key);
+      setupRosterTables(results, { ['report-' + key]: {
+        url: '/api/reports/records?' + params, renderRows: key === 'support' ? reportSupportRows : reportAssessmentsRows,
+      } });
+    }
     charts.forEach(chart => chart.resize());
   }
   function render() {

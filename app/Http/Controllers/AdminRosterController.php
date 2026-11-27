@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TablePage;
+
 use App\Models\ClassInstructor;
 use App\Models\LearningClass;
 use App\Models\LessonResult;
@@ -63,6 +65,22 @@ class AdminRosterController extends Controller
 
     public function index(Request $request, ClassPresenter $presenter, CourseProvisioner $courses): JsonResponse
     {
+        if ($request->input('table') === 'students') {
+            $students = User::query()->select('users.*')->where('role', User::ROLE_STUDENT)->whereHas('classEnrollments')
+                ->with('classEnrollments.learningClass:id,name')
+                ->addSelect(['first_section' => LearningClass::query()->select('classes.name')
+                    ->join('class_enrollments', 'class_enrollments.class_id', '=', 'classes.id')
+                    ->whereColumn('class_enrollments.user_id', 'users.id')->orderBy('classes.name')->limit(1)]);
+            return TablePage::database($request, $students, [['first_name', 'last_name'], ['identity_number'], ['first_section'], ['status']],
+                fn ($q, $like) => $q->where('first_name', 'like', $like)->orWhere('last_name', 'like', $like)
+                    ->orWhere('identity_number', 'like', $like)->orWhere('status', 'like', $like)
+                    ->orWhereHas('classEnrollments.learningClass', fn ($c) => $c->where('name', 'like', $like)),
+                fn (User $student) => [
+                    'id' => $student->id, 'name' => trim($student->first_name.' '.$student->last_name),
+                    'identityNumber' => $student->identity_number, 'email' => $student->email, 'accountStatus' => $student->status,
+                    'sections' => $student->classEnrollments->pluck('learningClass.name')->filter()->unique()->values()->all(),
+                ]);
+        }
         $course = $courses->ensure();
         $classes = $presenter->for($request->user());
         $results = LessonResult::query()->whereIn('class_id', collect($classes)->pluck('id'))
@@ -82,6 +100,11 @@ class AdminRosterController extends Controller
                 'scorePercent' => $available ? round(100 * (int) $row->earned / $available, 1) : null,
             ];
         })->all();
+        if ($request->input('table') === 'section-overview') {
+            return TablePage::from($request, $sectionReports, fn ($row) => [
+                $row['name'], $row['academicYear'].' '.$row['semester'], $row['students'], $row['attempts'], $row['scorePercent'],
+            ]);
+        }
         $overallEarned = $results->sum(fn ($row) => (int) $row->earned);
         $overallAvailable = $results->sum(fn ($row) => (int) $row->available);
 

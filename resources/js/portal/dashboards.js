@@ -2,7 +2,7 @@ import { fishCarousel } from './fishAngles.js';
 import { studentEmailAction } from './rosterEmail.js';
 import { studentPasswordActions } from './studentPasswordView.js';
 import { escapeHtml, titleCase } from './format.js';
-import { rosterTable } from './rosterTables.js';
+import { rosterTable, setupRosterTables } from './rosterTables.js';
 import { staffLessonVersions } from './speciesFocus.js';
 
 function formatBytes(bytes = 0) {
@@ -156,6 +156,7 @@ export function studentDashboard(packages) {
 }
 
 export function instructorDashboard(packages, classes) {
+  const source = staffLessonVersions(packages).find(item => item.slug === 'rabbitfish');
   const drafts = packages.filter((item) => ['draft', 'review'].includes(item.status)).length;
   return `
     <div class="metric-grid">
@@ -167,13 +168,19 @@ export function instructorDashboard(packages, classes) {
     <div class="module-grid">
       <article><span>01</span><h2>Class sections</h2><p>See the students, safety status, and progress in your assigned classes.</p><button class="portal-secondary" data-portal-page="classes" type="button">Open sections</button></article>
       <article><span>02</span><h2>Class activities</h2><p>Choose a published lesson for a class. Started lessons keep their saved version.</p><button class="portal-secondary" data-portal-page="assignments" type="button">Manage activities</button></article>
-      <article><span>03</span><h2>Species content</h2><p>Preview drafts and send prepared learning content for review.</p><button class="portal-secondary" data-portal-page="manager" type="button">Open content</button></article>
+      <article><h2>Guided lessons</h2><p>${source ? `Start from Rabbitfish v${escapeHtml(source.version)}, add clips and instructions, then preview your draft.` : 'An available Rabbitfish version is needed to start a guided lesson.'}</p>
+      ${source ? `<button type="button" class="portal-primary" data-manage-clips="${escapeHtml(source.id)}">Create guided lesson</button>` : ''}
+      <button class="portal-secondary" data-portal-page="manager" type="button">Open species content</button></article>
       <article><span>04</span><h2>Student results</h2><p>Open a class section to review formative attempts and recorded feedback.</p><button class="portal-secondary" data-portal-page="classes" type="button">View class results</button></article>
     </div>`;
 }
 
+export function pendingInstructorRows(records) {
+  return records.map((account) => `<tr><td>${escapeHtml(account.firstName)} ${escapeHtml(account.lastName)}</td><td>${escapeHtml(account.email)}</td><td>${titleCase(account.role)}</td><td>Pending</td><td><button class="portal-secondary" type="button" data-approve-account="${escapeHtml(account.id)}">Approve</button></td></tr>`).join('');
+}
+
 export function adminDashboard(pendingUsers, packages, classes) {
-  const rows = pendingUsers.map((account) => `<tr><td>${escapeHtml(account.firstName)} ${escapeHtml(account.lastName)}</td><td>${escapeHtml(account.email)}</td><td>${titleCase(account.role)}</td><td>Pending</td><td><button class="portal-secondary" type="button" data-approve-account="${escapeHtml(account.id)}">Approve</button></td></tr>`).join('');
+
   const storageRecorded = packages.every((item) => item.sizeBytes !== null && item.sizeBytes !== undefined && item.sizeBytes !== '' && Number.isFinite(Number(item.sizeBytes)) && Number(item.sizeBytes) >= 0);
   const storageUsage = storageRecorded ? packages.reduce((total, item) => total + Number(item.sizeBytes), 0) : null;
   const storageLabel = storageUsage === null ? 'Not recorded' : formatBytes(storageUsage);
@@ -187,7 +194,7 @@ export function adminDashboard(pendingUsers, packages, classes) {
     </div>
     <div class="admin-dashboard-grid">
       <section class="admin-table-card"><div class="card-heading"><div><span class="portal-kicker">Account management</span><h2>Instructor requests</h2></div><button class="portal-secondary" data-portal-page="roster" type="button">Manage roster</button></div>
-      ${rows ? `<div class="admin-table-wrap"><table><caption>Pending instructor account requests</caption><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty-state"><strong>Approval queue is clear</strong><span>New instructor requests will appear here.</span></div>'}</section>
+      ${rosterTable('approvals', 'Pending instructor account requests', ['Name', 'Email', 'Role', 'Status', 'Actions'], '')}</section>
       <aside class="admin-operations-card"><span class="portal-kicker">Operational overview</span><h2>System status</h2><ul class="operation-list"><li><span><strong>Main records</strong><small>Accounts, classes, and progress</small></span><span class="status-badge is-online">Available</span></li><li><span><strong>Safety copy</strong><small>Scheduled after 12 hours</small></span><span class="status-badge">Scheduled</span></li><li><span><strong>Learning files</strong><small>${storageUsage === null ? 'Size not recorded' : `${storageLabel} stored securely`}</small></span><span class="status-badge is-online">Ready</span></li></ul></aside>
     </div>`;
 }
@@ -204,15 +211,70 @@ export function classCards(classes, role = 'student') {
   }).join('')}</div>` : '<div class="empty-state"><strong>No sections are linked to this account</strong><span>The administrator assigns instructors and enrolls students in MB 304L sections.</span></div>';
 }
 
-function studentTable(students, learningClass = null, role = 'admin') {
-  const module = learningClass?.moduleAssignments?.[0];
-  const support = ['admin', 'instructor'].includes(role) && learningClass?.passwordResetsEnabled;
-  const sectionName = escapeHtml(learningClass?.name || 'this section');
-  return students.length ? `<div class="admin-table-wrap"><table class="student-progress-table"><caption>Student progress for ${sectionName}</caption><thead><tr><th scope="col">Student</th><th scope="col">Institutional ID</th><th scope="col">Account</th><th scope="col">Safety prerequisite</th><th scope="col">Attempts</th><th scope="col">Latest result</th>${support ? '<th scope="col">Account support</th>' : ''}</tr></thead><tbody>${students.map((item) => {
+function studentTable(students, learningClass, role = 'admin') {
+  const columns = ['Student', 'Institutional ID', 'Account', 'Safety prerequisite', 'Attempts', 'Latest result'];
+  if (['admin', 'instructor'].includes(role) && learningClass.passwordResetsEnabled) columns.push('Account support');
+  return `<div data-section-roster="${learningClass.id}">${rosterTable('class-students-' + learningClass.id, 'Student progress for ' + learningClass.name, columns, '')}</div>`;
+}
+
+function studentProgressRows(records, learningClass, role) {
+  const module = learningClass.moduleAssignments?.[0];
+  const support = ['admin', 'instructor'].includes(role) && learningClass.passwordResetsEnabled;
+  return records.map((item) => {
     const status = item.moduleStatus;
     const safety = status ? (status.satisfied ? (status.overridden ? 'Exception active' : 'Complete') : 'Required') : 'Not assigned';
     return `<tr><td data-label="Student">${escapeHtml(item.name)}</td><td data-label="Institutional ID">${escapeHtml(item.identityNumber || '—')}</td><td data-label="Account">${escapeHtml(item.accountStatus)}</td><td data-label="Safety prerequisite"><span class="status-badge ${status?.satisfied ? 'is-online' : ''}">${escapeHtml(safety)}</span>${role !== 'program_head' && module && !status?.satisfied ? `<form class="learner-override-form" data-learner-override="${learningClass.id}" data-module-id="${module.moduleId}" data-student-id="${item.id}"><input name="reason" aria-label="Reason for ${escapeHtml(item.name)} exception" minlength="10" required placeholder="Document reason"><button class="portal-link" type="submit">Grant exception</button></form>` : ''}</td><td data-label="Attempts">${item.attemptCount}</td><td data-label="Latest result">${item.latestResult ? `${item.latestResult.score} / ${item.latestResult.total}` : '—'}</td>${support ? `<td data-label="Account support">${studentPasswordActions(item, learningClass.id)}</td>` : ''}</tr>`;
-  }).join('')}</tbody></table></div>` : '<p>No students are enrolled in this section.</p>';
+  }).join('');
+}
+
+export function setupClassStudentTables(root, classes, role) {
+  root.querySelectorAll('[data-section-roster]').forEach(holder => {
+    const course = classes.find(item => String(item.id) === holder.dataset.sectionRoster);
+    if (!course) return;
+    const mount = () => {
+      if (holder.closest('[data-table-detail][hidden], details:not([open])')) return;
+      setupRosterTables(holder, {
+        ['class-students-' + course.id]: {
+          url: '/api/classes?table=section-students&classId=' + course.id,
+          renderRows: rows => studentProgressRows(rows, course, role),
+        },
+      });
+    };
+    const disclosure = holder.closest('details.roster-details');
+    if (disclosure && !holder.dataset.listening) {
+      holder.dataset.listening = 'true';
+      disclosure.addEventListener('toggle', mount);
+    }
+    mount();
+  });
+}
+
+function rosterSectionRows(records, instructorOptions) {
+  return records.map((item) => {
+    const instructors = item.instructors.map((person) => person.name).join(', ') || 'Not assigned';
+    return `<tr data-table-row data-class-card="${item.id}" data-search="${escapeHtml([item.name, item.code, item.academicYear, item.semester, item.status, instructors].join(' '))}"><td data-sort-value="${escapeHtml(item.name)}"><h3>${escapeHtml(item.name)}</h3><small>${escapeHtml(item.code)}</small></td><td>${escapeHtml(item.academicYear || 'Legacy')}</td><td>${escapeHtml(item.semester || 'Unassigned')}</td><td>${item.studentCount}</td><td>${escapeHtml(instructors)}</td><td><span class="roster-status ${item.status === 'active' ? 'is-active' : ''}">${escapeHtml(titleCase(item.status))}</span></td><td><button type="button" class="portal-secondary" data-table-expand aria-expanded="false" aria-controls="roster-section-${item.id}">Manage section</button></td></tr>
+    <tr data-table-detail id="roster-section-${item.id}" hidden><td colspan="7"><div class="roster-section-detail" data-class-card="${item.id}"><h3>${escapeHtml(item.name)} — section details</h3>${item.status === 'active' ? `<form data-instructor-form="${item.id}" class="roster-inline-form"><label>Assign instructor<select name="instructorId" required>${instructorOptions || '<option value="">No approved instructors</option>'}</select></label><button class="portal-secondary" type="submit" ${instructorOptions ? '' : 'disabled'}>Assign</button></form><button class="portal-link" type="button" data-offering-status="archived" data-offering-id="${item.id}">Archive section</button>` : `<button class="portal-secondary" type="button" data-offering-status="active" data-offering-id="${item.id}">Restore section</button>`}${studentTable(item.students || [], item)}</div></td></tr>`;
+  }).join('');
+}
+
+function enrolledStudentRows(records, data) {
+  return records.map((student) => `<tr data-table-row><td>${escapeHtml(student.name)}</td><td>${escapeHtml(student.identityNumber || '—')}</td><td>${escapeHtml(student.sections.join(', '))}</td><td><span class="roster-status ${student.accountStatus === 'active' ? 'is-active' : ''}">${escapeHtml(titleCase(student.accountStatus))}</span></td><td>${studentEmailAction(student, data.passwordSetupEnabled, data.initialPasswordEnabled)}</td></tr>`).join('');
+}
+
+export function setupAdminRosterTables(root, data) {
+  if (!data) return;
+  const instructors = data.instructors.map(person => `<option value="${person.id}">${escapeHtml(person.name)}</option>`).join('');
+  setupRosterTables(root, {
+    sections: { url: '/api/classes?table=sections', renderRows: rows => rosterSectionRows(rows, instructors),
+      afterRender: container => setupClassStudentTables(container, data.classes, 'admin') },
+    students: { url: '/api/admin/roster?table=students', renderRows: rows => enrolledStudentRows(rows, data) },
+  });
+  const overview = root.querySelector('[data-section-overview]');
+  overview?.addEventListener('toggle', () => {
+    if (overview.open) setupRosterTables(overview, { 'section-overview': {
+      url: '/api/admin/roster?table=section-overview', renderRows: records => records.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.academicYear || 'Legacy')} / ${escapeHtml(item.semester || '—')}</td><td>${item.students}</td><td>${item.attempts}</td><td>${item.scorePercent === null ? '—' : `${item.scorePercent}%`}</td></tr>`).join(''),
+    } });
+  });
 }
 
 export function adminRosterView(data, preview = [], activationCodes = [], error = null, emailDeliveryUrl = '/admin/email-delivery') {
@@ -220,24 +282,12 @@ export function adminRosterView(data, preview = [], activationCodes = [], error 
   if (!data) return '<div class="empty-state"><strong>Loading roster</strong><span>Fetching MB 304L sections and accounts.</span></div>';
   const active = data.classes.filter((item) => item.status === 'active');
   const sectionOptions = active.map((item) => `<option value="${item.id}">${escapeHtml(item.name)} · ${escapeHtml(item.academicYear || 'Legacy')} · ${escapeHtml(item.semester || 'Unassigned')}</option>`).join('');
-  const instructorOptions = data.instructors.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('');
   const issued = activationCodes.length ? `<div class="registration-note" role="status"><strong>One-time activation codes — copy now and deliver privately.</strong><p>These codes are shown only in this response and expire after three days.</p>${activationCodes.map((item) => `<p><strong>${escapeHtml(item.email)}</strong><br><code>${escapeHtml(item.code)}</code></p>`).join('')}</div>` : '';
   const report = data.report || { sections: [], attempts: 0, scorePercent: null, legacyUnattributedAttempts: 0 };
-  const reportView = `<section class="admin-table-card"><div class="card-heading"><div><span class="portal-kicker">Formative activity only</span><h2>Section and course overview</h2></div></div><p>${report.attempts} section-attributed attempts · overall score ${report.scorePercent === null ? '—' : `${report.scorePercent}%`}. ${report.legacyUnattributedAttempts} legacy attempt(s) remain unattributed.</p><div class="admin-table-wrap"><table><caption>Formative results by section</caption><thead><tr><th scope="col">Section</th><th scope="col">Year / semester</th><th scope="col">Students</th><th scope="col">Attempts</th><th scope="col">Score</th></tr></thead><tbody>${report.sections.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.academicYear || 'Legacy')} / ${escapeHtml(item.semester || '—')}</td><td>${item.students}</td><td>${item.attempts}</td><td>${item.scorePercent === null ? '—' : `${item.scorePercent}%`}</td></tr>`).join('')}</tbody></table></div></section>`;
+  const reportView = `<section class="admin-table-card"><div class="card-heading"><div><span class="portal-kicker">Formative activity only</span><h2>Section and course overview</h2></div></div><p>${report.attempts} section-attributed attempts · overall score ${report.scorePercent === null ? '—' : `${report.scorePercent}%`}. ${report.legacyUnattributedAttempts} legacy attempt(s) remain unattributed.</p><details class="workflow-disclosure" data-section-overview><summary>Formative results by section (${report.sections.length})</summary>${rosterTable('section-overview', 'Formative results by section', ['Section', 'Year / semester', 'Students', 'Attempts', 'Score'], '')}</details></section>`;
   const previewTable = preview.length ? `<div class="admin-table-wrap"><table><caption>Roster rows ready for review</caption><thead><tr><th scope="col">Row</th><th scope="col">Student</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead><tbody>${preview.map((item) => `<tr><td>${item.row}</td><td>${escapeHtml(`${item.firstName} ${item.lastName}`)}</td><td>${escapeHtml(item.email)}</td><td>${escapeHtml(item.status)}</td><td>${escapeHtml(item.message)}</td></tr>`).join('')}</tbody></table></div>${preview.every((item) => !['invalid', 'conflict'].includes(item.status)) ? '<button class="portal-primary" type="button" data-import-reviewed-roster>Import reviewed roster</button>' : '<p>Resolve conflicts in the CSV before importing. No rows have been changed.</p>'}` : '';
-  const sectionRows = data.classes.map((item) => {
-    const instructors = item.instructors.map((person) => person.name).join(', ') || 'Not assigned';
-    return `<tr data-table-row data-class-card="${item.id}" data-search="${escapeHtml([item.name, item.code, item.academicYear, item.semester, item.status, instructors].join(' '))}"><td data-sort-value="${escapeHtml(item.name)}"><h3>${escapeHtml(item.name)}</h3><small>${escapeHtml(item.code)}</small></td><td>${escapeHtml(item.academicYear || 'Legacy')}</td><td>${escapeHtml(item.semester || 'Unassigned')}</td><td>${item.studentCount}</td><td>${escapeHtml(instructors)}</td><td><span class="roster-status ${item.status === 'active' ? 'is-active' : ''}">${escapeHtml(titleCase(item.status))}</span></td><td><button type="button" class="portal-secondary" data-table-expand aria-expanded="false" aria-controls="roster-section-${item.id}">Manage section</button></td></tr>
-    <tr data-table-detail id="roster-section-${item.id}" hidden><td colspan="7"><div class="roster-section-detail" data-class-card="${item.id}"><h3>${escapeHtml(item.name)} — section details</h3>${item.status === 'active' ? `<form data-instructor-form="${item.id}" class="roster-inline-form"><label>Assign instructor<select name="instructorId" required>${instructorOptions || '<option value="">No approved instructors</option>'}</select></label><button class="portal-secondary" type="submit" ${instructorOptions ? '' : 'disabled'}>Assign</button></form><button class="portal-link" type="button" data-offering-status="archived" data-offering-id="${item.id}">Archive section</button>` : `<button class="portal-secondary" type="button" data-offering-status="active" data-offering-id="${item.id}">Restore section</button>`}${studentTable(item.students || [], item)}</div></td></tr>`;
-  }).join('');
-  const sectionsTable = rosterTable('sections', 'Sections', ['Section', 'Academic year', 'Semester', 'Students', 'Instructor', 'Status', 'Actions'], sectionRows);
-  const people = new Map();
-  data.classes.forEach((section) => (section.students || []).forEach((student) => {
-    if (!people.has(student.id)) people.set(student.id, { ...student, sections: [] });
-    people.get(student.id).sections.push(section.name);
-  }));
-  const peopleRows = [...people.values()].map((student) => `<tr data-table-row><td>${escapeHtml(student.name)}</td><td>${escapeHtml(student.identityNumber || '—')}</td><td>${escapeHtml(student.sections.join(', '))}</td><td><span class="roster-status ${student.accountStatus === 'active' ? 'is-active' : ''}">${escapeHtml(titleCase(student.accountStatus))}</span></td><td>${studentEmailAction(student, data.passwordSetupEnabled, data.initialPasswordEnabled)}</td></tr>`).join('');
-  const peopleTable = rosterTable('students', 'Enrolled students', ['Student', 'Institutional ID', 'Sections', 'Account', 'Actions'], peopleRows);
+  const sectionsTable = rosterTable('sections', 'Sections', ['Section', 'Academic year', 'Semester', 'Students', 'Instructor', 'Status', 'Actions'], '');
+  const peopleTable = rosterTable('students', 'Enrolled students', ['Student', 'Institutional ID', 'Sections', 'Account', 'Actions'], '');
 
   return `${issued}${sectionsTable}${peopleTable}${data.initialPasswordEnabled ? '<p>First-time students sign in with their student ID as the username and temporary password, then choose a new password. Use Reset password for account support; every reset is audited.</p>' : ''}<details class="workflow-disclosure" ${data.initialPasswordEnabled ? 'hidden' : ''}><summary>Prepare private student setup codes</summary>${data.passwordSetupEnabled ? '<p>Students use their student ID and choose their own password. Email verification is deferred.</p>' : `<p><a href="${escapeHtml(emailDeliveryUrl)}">Set up verification email delivery</a></p>`}<div id="studentSetupCodeBatch" class="package-import-card"></div></details><div class="roster-grid roster-create-tools">
     <details class="workflow-disclosure"><summary>Add a section</summary><form id="offeringCreateForm" class="package-import-card"><span class="workflow-step">Step 1</span><h2>Add a section</h2><p>${escapeHtml(data.course.name)}</p><label class="portal-field">Academic year<input name="academicYear" placeholder="2026-2027" pattern="[0-9]{4}-[0-9]{4}" required></label><label class="portal-field">Semester<select name="semester"><option value="1">First</option><option value="2">Second</option><option value="summer">Summer</option></select></label><label class="portal-field">Section name or code<input name="sectionCode" placeholder="A" required></label><button class="portal-primary" type="submit">Add section</button></form></details>

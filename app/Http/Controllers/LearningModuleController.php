@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TablePage;
+
 use App\Models\ClassModuleAssignment;
 use App\Models\LearningModuleAsset;
 use App\Models\LearningModuleVersion;
@@ -16,7 +18,14 @@ class LearningModuleController extends Controller
 {
     public function index(Request $request, LearningModuleCatalog $catalog): JsonResponse
     {
-        return response()->json(['learningModules' => $catalog->for($request->user())]);
+        $records = $catalog->for($request->user());
+        if ($request->input('table') === 'safety-records') {
+            abort_if($request->user()->role === 'student', 403);
+            return TablePage::from($request, $records, fn ($row) => [
+                $row['title'].' v'.$row['version'], $row['description'] ?? '', $row['status'],
+            ]);
+        }
+        return response()->json(['learningModules' => $records]);
     }
 
     public function manifest(Request $request, LearningModuleVersion $version, LearningModuleCatalog $catalog): JsonResponse

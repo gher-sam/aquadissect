@@ -17,6 +17,7 @@ class AdminRecordController extends Controller
             'view' => ['sometimes', Rule::in(['current', 'archived', 'all'])],
             'q' => ['nullable', 'string', 'max:120'], 'page' => ['sometimes', 'integer', 'min:1'],
             'perPage' => ['sometimes', 'integer', Rule::in([10, 25, 50, 100])],
+            'auditPage' => ['sometimes', 'integer', 'min:1'],
         ]);
         $resource = $input['resource'];
         $query = $manager->query($resource);
@@ -45,11 +46,13 @@ class AdminRecordController extends Controller
             'enrollments' => ['user', 'learningClass'], 'species-versions' => ['species'], 'safety-versions' => ['module'], default => [],
         };
         $page = $query->with($relations)->orderBy('id')->paginate($input['perPage'] ?? 25);
+        $audit = AdminRecordBatch::query()->latest('id')->paginate(20, ['*'], 'auditPage');
 
         return response()->json([
             'rows' => $page->getCollection()->map(fn ($row) => ['id' => $row->id, 'label' => $manager->label($resource, $row), 'status' => $row->status]),
             'page' => $page->currentPage(), 'lastPage' => $page->lastPage(), 'total' => $page->total(),
-            'audit' => AdminRecordBatch::query()->latest('id')->limit(20)->get()->map(fn ($batch) => [
+            'auditTotal' => $audit->total(), 'auditLastPage' => $audit->lastPage(),
+            'audit' => $audit->getCollection()->map(fn ($batch) => [
                 'id' => $batch->id, 'actorId' => $batch->actor_id, 'resource' => $batch->resource_type,
                 'action' => $batch->action, 'count' => count($batch->record_ids), 'reason' => $batch->reason,
                 'createdAt' => $batch->created_at?->toIso8601String(),

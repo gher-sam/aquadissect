@@ -106,6 +106,7 @@ Route::prefix('api')->group(function (): void {
         Route::get('/reports/export', [LearningAnalyticsController::class, 'export']);
         Route::get('/session', [AuthController::class, 'session']);
         Route::get('/paired-assessments', [PairedAssessmentController::class, 'index']);
+        Route::get('/paired-assessments/{study}/scores', [PairedAssessmentController::class, 'scores']);
         Route::get('/paired-assessments/{study}/export', [PairedAssessmentController::class, 'export']);
         Route::get('/paired-assessments/{study}/{phase}/questions', [PairedAssessmentController::class, 'questions']);
         Route::post('/paired-assessments/{study}/{phase}/attempts', [PairedAssessmentController::class, 'submit']);
@@ -164,6 +165,7 @@ Route::prefix('api')->group(function (): void {
             Route::get('/source-handover/preview', [SourceHandoverController::class, 'preview'])->middleware('throttle:60,1,source-preview');
             Route::get('/source-handover/download', [SourceHandoverController::class, 'download'])->middleware('throttle:6,1,source-zip');
             Route::get('/source-handover/file', [SourceHandoverController::class, 'file'])->middleware('throttle:30,1,source-file');
+            Route::get('/pending-instructors', [AdminUserController::class, 'pending']);
             Route::get('/roster', [AdminRosterController::class, 'index']);
             Route::post('/offerings', [AdminRosterController::class, 'storeOffering']);
             Route::post('/offerings/{class}/instructors', [AdminRosterController::class, 'assignInstructor']);

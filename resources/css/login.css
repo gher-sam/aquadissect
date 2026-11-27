@@ -385,3 +385,8 @@
 .rabbitfish-focus-mark svg { width: 64px; height: 64px; }
 .rabbitfish-focus-card strong { font-size: 20px; }
 .rabbitfish-focus-card small { max-width: 34ch; font-size: 13px; color: var(--color-muted-text); }
+
+.login-discovery-figure img { border-radius:12px; mix-blend-mode:normal; }
+@media (max-width:780px) {
+  .login-discovery .login-discovery-figure figcaption { display:block; font-size:12px; }
+}

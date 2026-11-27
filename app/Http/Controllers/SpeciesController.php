@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TablePage;
+
 use App\Models\Species;
 use App\Models\SpeciesPackage;
 use App\Models\SpeciesPackageAsset;
@@ -16,7 +18,14 @@ class SpeciesController extends Controller
 {
     public function index(Request $request, SpeciesCatalog $catalog): JsonResponse
     {
-        return response()->json(['species' => $catalog->for($request->user())]);
+        $records = $catalog->for($request->user());
+        if ($request->input('table') === 'content') {
+            abort_if($request->user()->role === 'student', 403);
+            return TablePage::from($request, $records, fn ($row) => [
+                $row['commonName'].' v'.$row['version'], $row['description'], $row['status'],
+            ]);
+        }
+        return response()->json(['species' => $records]);
     }
 
     public function manifest(Request $request, Species $species, SpeciesPackage $package, SpeciesPackageContent $content): JsonResponse

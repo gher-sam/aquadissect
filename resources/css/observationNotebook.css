@@ -2,7 +2,9 @@
 .observation-notebook { width: min(900px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--color-border); border-radius: 16px; color: var(--color-foreground); background: var(--color-surface); }
 .observation-notebook::backdrop { background: rgb(13 20 66 / 65%); }
 .notebook-form { padding: 24px; font: 14px/1.6 'Figtree', system-ui, sans-serif; }
-.notebook-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.notebook-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 2; padding-block: 10px; border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.notebook-heading [data-notebook-close] { flex: none; min-height: 44px; }
+.observation-notebook { scroll-padding-top: 6rem; }
 .notebook-heading h2 { font-size: 20px; margin: 0 0 12px; }
 .notebook-form h3 { font-size: 16px; }
 .notebook-notice { padding: 12px; border-left: 3px solid var(--color-warning); background: var(--color-warning-soft); }

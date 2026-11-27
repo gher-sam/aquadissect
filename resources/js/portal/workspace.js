@@ -8,8 +8,20 @@ const localDate = (value) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/
 const localInput = (value) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(value)).replace(' ', 'T');
 const day = (date, amount = 0) => { const result = new Date(`${date}T12:00:00Z`); result.setUTCDate(result.getUTCDate() + amount); return result.toISOString().slice(0, 10); };
 
+function notificationTable(items, inbox = false) {
+  const rows = items.map(item => `<tr class="${item.read ? '' : 'is-unread'}">
+    <td><a href="${e(item.url)}">${e(item.summary)}</a></td>
+    <td><time datetime="${e(item.createdAt)}">${e(dateText(item.createdAt))}</time></td>
+    <td><span class="notice-status">${item.read ? 'Read' : 'Unread'}</span></td>
+    ${inbox ? `<td>${item.read ? '—' : `<button type="button" data-read="${e(item.id)}">Mark read</button>`}</td>` : ''}
+  </tr>`).join('');
+  if (!rows) return '<p class="workspace-empty">No notifications yet.</p>';
+  return `<div class="workspace-data-scroll" tabindex="0" role="region" aria-label="Notifications table">
+    <table class="workspace-data-table"><thead><tr><th scope="col">Message</th><th scope="col">Date</th><th scope="col">Status</th>${inbox ? '<th scope="col">Action</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 export function setupWorkspaceShell(portal, user) {
-  setupNavigationGroups(portal);
+  setupNavigationGroups(portal, user?.role);
   const search = portal.querySelector('#workspaceSearch');
   const results = portal.querySelector('#workspaceSearchResults');
   const help = [
@@ -41,14 +53,18 @@ export function setupWorkspaceShell(portal, user) {
   });
   document.addEventListener('click', event => { if (!event.target.closest('.workspace-search')) closeSearch(); });
   const badge = portal.querySelector('#notificationCount');
+  let countRequest = 0;
   const refreshCount = async () => {
     if (!user || !navigator.onLine) return;
+    const number = ++countRequest;
     try {
-      const data = await request('/api/notifications'); badge.textContent = data.unread > 99 ? '99+' : String(data.unread); badge.hidden = !data.unread;
+      const data = await request('/api/notifications');
+      if (number !== countRequest) return;
+      badge.textContent = data.unread > 99 ? '99+' : String(data.unread); badge.hidden = !data.unread;
       const recent = portal.querySelector('#dashboardRecent');
-      if (recent) recent.innerHTML = `<div class="workspace-toolbar"><h2>Recent updates</h2><a href="${e(window.AQUADISSECT_ROUTES.notifications)}">Open inbox</a></div><ul class="notification-list">${data.notifications.data.slice(0,5).map(n=>`<li><div><a href="${e(n.url)}">${e(n.summary)}</a><small>${e(dateText(n.createdAt))}</small></div></li>`).join('') || '<li>No new updates yet.</li>'}</ul><div class="workspace-toolbar"><a href="${e(window.AQUADISSECT_ROUTES.calendar)}">View class calendar</a><a href="${e(window.AQUADISSECT_ROUTES.reports)}">View learning reports</a></div>`;
+      if (recent) recent.innerHTML = `<div class="workspace-toolbar"><h2>Recent updates</h2><a href="${e(window.AQUADISSECT_ROUTES.notifications)}">Open inbox</a></div>${notificationTable(data.notifications.data.slice(0, 5))}<div class="workspace-toolbar"><a href="${e(window.AQUADISSECT_ROUTES.calendar)}">View class calendar</a><a href="${e(window.AQUADISSECT_ROUTES.reports)}">View learning reports</a></div>`;
     }
-    catch { badge.hidden = true; const recent=portal.querySelector('#dashboardRecent'); if(recent) recent.innerHTML='<h2>Recent updates</h2><p>Updates are unavailable right now. Reopen this page after reconnecting.</p>'; }
+    catch { if (number !== countRequest) return; badge.hidden = true; const recent=portal.querySelector('#dashboardRecent'); if(recent) recent.innerHTML='<h2>Recent updates</h2><p>Updates are unavailable right now. Reopen this page after reconnecting.</p>'; }
   };
   void refreshCount();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshCount(); });
@@ -71,13 +87,17 @@ export async function setupWorkspacePage(page, root, user, notify, refreshCount)
 
 async function notifications(root, refreshCount, notify) {
   let page = 1;
+  let updating = false;
   const render = async () => {
     const data = await request(`/api/notifications?page=${page}`);
-    root.innerHTML = `<section class="workspace-panel"><div class="workspace-toolbar"><h2>Inbox <small>${data.unread} unread</small></h2><button type="button" data-read-all ${data.unread ? '' : 'disabled'}>Mark all read</button></div><ul class="notification-list">${data.notifications.data.map(n => `<li class="${n.read ? '' : 'is-unread'}"><div><a href="${e(n.url)}">${e(n.summary)}</a><small>${e(dateText(n.createdAt))}</small></div>${n.read ? '<span>Read</span>' : `<button type="button" data-read="${n.id}">Mark read</button>`}</li>`).join('') || '<li>No notifications yet. New updates will appear here.</li>'}</ul><div class="workspace-toolbar"><button type="button" data-notification-prev ${page === 1 ? 'disabled' : ''}>Previous</button><span>Page ${page} of ${data.notifications.last_page}</span><button type="button" data-notification-next ${page >= data.notifications.last_page ? 'disabled' : ''}>Next</button></div></section>`;
+    root.innerHTML = `<section class="workspace-panel"><div class="workspace-toolbar"><h2>Inbox <small>${data.unread} unread</small></h2><button type="button" data-read-all ${data.unread ? '' : 'disabled'}>Mark all read</button></div>${notificationTable(data.notifications.data, true)}<div class="workspace-toolbar"><button type="button" data-notification-prev ${page === 1 ? 'disabled' : ''}>Previous</button><span>Page ${page} of ${data.notifications.last_page}</span><button type="button" data-notification-next ${page >= data.notifications.last_page ? 'disabled' : ''}>Next</button></div></section>`;
   };
   root.onclick = async event => {
-    const button = event.target.closest('button'); if (!button) return;
-    button.disabled = true;
+    const button = event.target.closest('button'); if (!button || updating) return;
+    updating = true;
+    const previousPage = page;
+    const controls = [...root.querySelectorAll('button:enabled')];
+    controls.forEach(control => { control.disabled = true; });
     try {
       if (button.hasAttribute('data-read-all')) await request('/api/notifications/read-all', { method: 'POST' });
       else if (button.dataset.read) await request(`/api/notifications/${button.dataset.read}/read`, { method: 'POST' });
@@ -85,8 +105,13 @@ async function notifications(root, refreshCount, notify) {
       else if (button.hasAttribute('data-notification-next')) page++;
       await render();
       const heading = root.querySelector('h2'); heading.tabIndex = -1; heading.focus({preventScroll:true});
-      await refreshCount();
-    } catch (error) { notify(error.message, { tone: 'error', persistent: true }); button.disabled = false; }
+      if (button.matches('[data-read],[data-read-all]')) void refreshCount();
+    } catch (error) {
+      page = previousPage;
+      controls.forEach(control => { control.disabled = false; });
+      notify(error.message, { tone: 'error', persistent: true });
+    }
+    finally { updating = false; }
   };
   await render();
 }

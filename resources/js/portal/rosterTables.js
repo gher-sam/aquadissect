@@ -7,98 +7,162 @@ export function rosterTable(key, title, columns, rows) {
     <div class="roster-table-footer"><span data-table-info role="status" aria-live="polite"></span><div class="roster-table-pages" aria-label="${escapeHtml(title)} pagination"><button type="button" data-table-prev>Previous</button><span data-table-page></span><button type="button" data-table-next>Next</button></div></div></section>`;
 }
 
-export function cardsToTable(root, selector, key, title, records = []) {
-  const cards = [...root.querySelectorAll(selector)];
-  if (!cards.length) return;
+export function cardsToTable(root, selector, key, title, source) {
+  const first = root.querySelector(selector);
+  if (!first) return;
   const holder = document.createElement('div');
-  holder.innerHTML = rosterTable(key, title, ['Record', 'Summary', 'Status', 'Actions'], cards.map((card, index) => {
-    const heading = card.querySelector('h2,h3')?.textContent || 'Record';
-    const summary = card.querySelector('.assignment-current-summary,.portal-kicker,p')?.textContent || '';
-    const record = records[index];
-    const status = record?.status || card.querySelector('.status-badge')?.textContent || '—';
-    const version = card.querySelector('.species-card-topline small')?.textContent || '';
-    return `<tr data-table-row><td>${escapeHtml(heading)} <small>${escapeHtml(version)}</small></td><td>${escapeHtml(summary)}</td><td><span class="roster-status">${escapeHtml(status)}</span></td><td><button type="button" class="portal-secondary" data-table-expand aria-expanded="false" aria-controls="${key}-${index}">View details</button></td></tr><tr data-table-detail id="${key}-${index}" hidden><td colspan="4"></td></tr>`;
-  }).join(''));
-  cards[0].parentElement.before(holder);
-  cards.forEach((card, index) => holder.querySelector(`#${key}-${index} td`).append(card));
-  setupRosterTables(root);
+  holder.innerHTML = rosterTable(key, title, ['Record', 'Summary', 'Status', 'Actions'], '');
+  first.parentElement.replaceWith(holder);
+  setupRosterTables(root, {
+    [key]: {
+      url: source.url,
+      renderRows(records) {
+        const content = document.createElement('div');
+        content.innerHTML = source.render(records);
+        return [...content.querySelectorAll(selector)].map((card, index) => {
+          const record = records[index];
+          const label = card.querySelector('h2,h3')?.textContent || 'Record';
+          const summary = card.querySelector('.assignment-current-summary,.portal-kicker,p')?.textContent || '';
+          const version = card.querySelector('.species-card-topline small')?.textContent || '';
+          const id = `${key}-record-${Number(record.id)}`;
+          return `<tr data-table-row><td>${escapeHtml(label)} <small>${escapeHtml(version)}</small></td><td>${escapeHtml(summary)}</td><td>${escapeHtml(record.status || '')}</td><td><button type="button" class="portal-secondary" data-table-expand aria-expanded="false" aria-controls="${id}">View details</button></td></tr><tr data-table-detail id="${id}" hidden><td colspan="4">${card.outerHTML}</td></tr>`;
+        }).join('');
+      },
+      afterRender: source.afterRender,
+    },
+  });
 }
 
-// Keep each table's view when an existing account or section action refreshes the roster.
+// Preferences last for the current page, including refreshes after an action.
 const views = new WeakMap();
-export function setupRosterTables(root) {
+export function setupRosterTables(root, sources) {
   if (!views.has(root)) views.set(root, new Map());
-  const state = views.get(root);
-  root.querySelectorAll('[data-roster-table]').forEach((panel) => {
-    if (panel.dataset.tableReady) return;
-    panel.dataset.tableReady = 'true';
+  const preferences = views.get(root);
+  root.querySelectorAll('[data-roster-table]').forEach(panel => {
     const key = panel.dataset.rosterTable;
-    if (!state.has(key)) state.set(key, { query: '', size: 10, page: 0, sort: null, descending: false, columns: [], density: 'comfortable' });
-    const view = state.get(key);
-    const body = panel.querySelector('tbody');
-    const rows = [...body.children].filter((row) => row.hasAttribute('data-table-row'));
-    const entries = rows.map((row) => ({ row, detail: row.nextElementSibling?.matches('[data-table-detail]') ? row.nextElementSibling : null }));
+    const source = sources[key];
+    if (!source || panel.dataset.tableReady) return;
+    panel.dataset.tableReady = 'true';
+    if (!preferences.has(key)) preferences.set(key, { query: '', size: 10, page: 1, sort: null, descending: false, columns: [], density: 'comfortable' });
+    const view = preferences.get(key);
+    const table = panel.querySelector('table');
+    const body = table.tBodies[0];
+    const headers = [...table.tHead.rows[0].cells];
     const search = panel.querySelector('[data-table-search]');
     const size = panel.querySelector('[data-table-size]');
+    const previous = panel.querySelector('[data-table-prev]');
+    const next = panel.querySelector('[data-table-next]');
+    const info = panel.querySelector('[data-table-info]');
+    const pageLabel = panel.querySelector('[data-table-page]');
+    let requestNumber = 0, timer, controller;
+    search.maxLength = 160;
     search.value = view.query;
     size.value = String(view.size);
-    const cellValue = (row, column) => row.cells[column]?.dataset.sortValue ?? row.cells[column]?.textContent.trim() ?? '';
-    const update = () => {
+    const own = selector => [...panel.querySelectorAll(selector)].filter(el => el.closest('[data-roster-table]') === panel);
+    function format() {
       panel.dataset.density = view.density;
       panel.querySelector('[data-table-density]').value = view.density;
       panel.querySelector('[data-table-clear]').hidden = !view.query;
-      panel.querySelectorAll('[data-table-column]').forEach(input => { input.checked = !view.columns.includes(Number(input.dataset.tableColumn)); });
-      [...panel.querySelectorAll('thead tr,tbody [data-table-row]')].forEach(row => [...row.cells].forEach((cell,index)=>{ cell.hidden = view.columns.includes(index); }));
-      panel.querySelectorAll('[data-table-detail] td,[data-table-empty] td').forEach(cell=>{ cell.colSpan = panel.querySelectorAll('thead th:not([hidden])').length; });
-      const query = view.query.trim().toLocaleLowerCase();
-      const filtered = entries.filter(({ row }) => (row.dataset.search || row.textContent).toLocaleLowerCase().includes(query));
-      if (view.sort !== null) filtered.sort((a, b) => String(cellValue(a.row, view.sort)).localeCompare(String(cellValue(b.row, view.sort)), undefined, { numeric: true, sensitivity: 'base' }) * (view.descending ? -1 : 1));
-      const pages = Math.max(1, Math.ceil(filtered.length / view.size));
-      view.page = Math.min(view.page, pages - 1);
-      entries.forEach(({ row, detail }) => { row.hidden = true; if (detail) detail.hidden = true; });
-      const start = view.page * view.size;
-      filtered.slice(start, start + view.size).forEach(({ row, detail }, index) => {
-        row.hidden = false;
-        row.classList.toggle('is-striped', index % 2 === 0);
-        body.append(row);
-        if (detail) {
-          body.append(detail);
-          detail.hidden = row.querySelector('[data-table-expand]')?.getAttribute('aria-expanded') !== 'true';
+      own('[data-table-column]').forEach(input => { input.checked = !view.columns.includes(Number(input.dataset.tableColumn)); });
+      headers.forEach((cell, index) => {
+        cell.hidden = view.columns.includes(index);
+        const button = cell.querySelector('[data-table-sort]');
+        if (!button) return;
+        const active = view.sort === index;
+        cell.setAttribute('aria-sort', active ? (view.descending ? 'descending' : 'ascending') : 'none');
+        button.querySelector('span').textContent = active ? (view.descending ? '↓' : '↑') : '↕';
+      });
+      for (const row of body.rows) {
+        if (row.hasAttribute('data-table-detail') || row.hasAttribute('data-table-empty')) {
+          row.cells[0].colSpan = headers.length - view.columns.length;
+        } else {
+          [...row.cells].forEach((cell, index) => { cell.hidden = view.columns.includes(index); });
         }
-      });
-      panel.querySelector('[data-table-empty]').hidden = filtered.length > 0;
-      panel.querySelector('[data-table-info]').textContent = `Showing ${filtered.length ? start + 1 : 0} to ${Math.min(start + view.size, filtered.length)} of ${filtered.length} entries${query ? ` (filtered from ${entries.length})` : ''}`;
-      panel.querySelector('[data-table-page]').textContent = `Page ${view.page + 1} of ${pages}`;
-      panel.querySelector('[data-table-prev]').disabled = view.page === 0;
-      panel.querySelector('[data-table-next]').disabled = view.page >= pages - 1;
-      panel.querySelectorAll('[data-table-sort]').forEach((button) => {
-        const selected = Number(button.dataset.tableSort) === view.sort;
-        button.closest('th').setAttribute('aria-sort', selected ? (view.descending ? 'descending' : 'ascending') : 'none');
-        button.querySelector('span').textContent = selected ? (view.descending ? '↓' : '↑') : '↕';
-      });
-    };
-    search.addEventListener('input', () => { view.query = search.value; view.page = 0; update(); });
-    size.addEventListener('change', () => { view.size = Number(size.value); view.page = 0; update(); });
-    panel.addEventListener('change', event => {
-      const column = event.target.closest('[data-table-column]');
-      if (column && !column.disabled) { const index = Number(column.dataset.tableColumn); view.columns = column.checked ? view.columns.filter(value=>value!==index) : [...new Set([...view.columns,index])]; update(); }
-      if (event.target.matches('[data-table-density]')) { view.density = event.target.value; update(); }
-    });
-    panel.addEventListener('click', (event) => {
-      if (event.target.closest('[data-table-clear]')) { view.query = ''; search.value = ''; view.page = 0; update(); search.focus(); }
-      const sort = event.target.closest('[data-table-sort]');
-      if (sort) { const column = Number(sort.dataset.tableSort); view.descending = view.sort === column ? !view.descending : false; view.sort = column; view.page = 0; update(); }
-      if (event.target.closest('[data-table-prev]') && view.page > 0) { view.page--; update(); }
-      if (event.target.closest('[data-table-next]') && !panel.querySelector('[data-table-next]').disabled) { view.page++; update(); }
-      const expand = event.target.closest('[data-table-expand]');
-      if (expand) {
-        const open = expand.getAttribute('aria-expanded') !== 'true';
-        expand.setAttribute('aria-expanded', String(open));
-        expand.textContent = open ? 'Close details' : 'View details';
-        update();
-        expand.focus({ preventScroll: true });
       }
+    }
+
+    async function load() {
+      clearTimeout(timer);
+      const number = ++requestNumber;
+      controller?.abort();
+      controller = new AbortController();
+      table.setAttribute('aria-busy', 'true');
+      previous.disabled = next.disabled = true;
+      const url = new URL(source.url, location.origin);
+      // source.url is application-relative. The request helper applies its installation base.
+      url.searchParams.set('page', view.page);
+      url.searchParams.set('perPage', view.size);
+      if (view.query) url.searchParams.set('q', view.query);
+      if (view.sort !== null) {
+        url.searchParams.set('sortColumn', view.sort);
+        url.searchParams.set('direction', view.descending ? 'desc' : 'asc');
+      }
+      try {
+        const { request } = await import('./api.js');
+        const data = await request(url.pathname + url.search, { signal: controller.signal });
+        if (number !== requestNumber || !panel.isConnected) return;
+        view.page = data.page;
+        body.innerHTML = data.rows.length ? source.renderRows(data.rows) : '<tr data-table-empty><td>No records match this view.</td></tr>';
+        const start = data.total ? (data.page - 1) * view.size + 1 : 0;
+        info.textContent = `Showing ${start} to ${Math.min(data.page * view.size, data.total)} of ${data.total} entries`;
+        pageLabel.textContent = `Page ${data.page} of ${data.lastPage}`;
+        previous.disabled = data.page <= 1;
+        next.disabled = data.page >= data.lastPage;
+        format();
+        source.afterRender?.(panel);
+        document.dispatchEvent(new CustomEvent('aquadissect-refresh-icons'));
+      } catch (error) {
+        if (number !== requestNumber || error.name === 'AbortError' || !panel.isConnected) return;
+        body.innerHTML = '<tr data-table-empty><td><button type="button" data-table-retry>Try again</button></td></tr>';
+        info.textContent = 'Could not load records. ' + error.message;
+        pageLabel.textContent = '';
+        format();
+      } finally {
+        if (number === requestNumber) table.removeAttribute('aria-busy');
+      }
+    }
+    search.addEventListener('input', () => {
+      view.query = search.value.trim(); view.page = 1;
+      controller?.abort(); requestNumber++; clearTimeout(timer);
+      previous.disabled = next.disabled = true;
+      panel.querySelector('[data-table-clear]').hidden = !search.value;
+      timer = setTimeout(load, 200);
     });
-    update();
+    size.addEventListener('change', () => { view.size = Number(size.value); view.page = 1; void load(); });
+    panel.addEventListener('change', event => {
+      if (event.target.closest('[data-roster-table]') !== panel) return;
+      if (event.target.matches('[data-table-column]')) {
+        const index = Number(event.target.dataset.tableColumn);
+        view.columns = event.target.checked ? view.columns.filter(value => value !== index) : [...new Set([...view.columns, index])];
+      } else if (event.target.matches('[data-table-density]')) view.density = event.target.value;
+      format();
+    });
+    panel.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button || button.closest('[data-roster-table]') !== panel) return;
+      if (button.matches('[data-table-expand]')) {
+        const row = document.getElementById(button.getAttribute('aria-controls'));
+        if (!row) return;
+        const show = row.hidden;
+        row.hidden = !show;
+        button.setAttribute('aria-expanded', String(show));
+        button.textContent = show ? 'Close details' : 'View details';
+        if (show) source.afterExpand?.(row);
+        if (show) source.afterRender?.(row);
+        return;
+      }
+      if (button.matches('[data-table-prev]')) view.page--;
+      else if (button.matches('[data-table-next]')) view.page++;
+      else if (button.matches('[data-table-sort]')) {
+        const column = Number(button.dataset.tableSort);
+        view.descending = view.sort === column && !view.descending;
+        view.sort = column; view.page = 1;
+      } else if (button.matches('[data-table-clear]')) {
+        view.query = ''; search.value = ''; view.page = 1; search.focus();
+      } else if (!button.matches('[data-table-retry]')) return;
+      void load();
+    });
+    format();
+    void load();
   });
 }

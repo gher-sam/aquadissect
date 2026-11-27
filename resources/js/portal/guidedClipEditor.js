@@ -67,7 +67,7 @@ async function openEditor(packageId) {
     host.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
     if (saved || state.committedPackageId) {
       saved = true;
-      host.innerHTML = `<p><strong>Draft ${savedVersion ? `v${e(savedVersion)} ` : 'version '}saved.</strong> Review, publication and section assignment remain separate.</p><button type="button" data-refresh>Close and refresh Species content</button>`;
+      host.innerHTML = `<p><strong>Draft ${savedVersion ? `v${e(savedVersion)} ` : 'version '}saved.</strong> Review, publication and section assignment remain separate.</p><button type="button" data-refresh>Open saved draft in Species content</button>`;
       return;
     }
     host.innerHTML = `<div class="clip-editor-actions"><button type="button" data-add>Add clip step</button><button type="button" data-save>Save working draft</button><button type="button" data-preview>Preview sequence</button></div>
@@ -98,7 +98,11 @@ async function openEditor(packageId) {
     const b = event.target.closest('button'); if (!b || busy) return;
     const row = b.closest('[data-step]'); const step = row && state.steps.find(x => x.id === row.dataset.step);
     if (b.hasAttribute('data-close')) void run(async () => d.close());
-    if (b.hasAttribute('data-refresh')) window.location.reload();
+    if (b.hasAttribute('data-refresh')) {
+      const target = new URL(window.AQUADISSECT_ROUTES.manager, window.location.href);
+      target.searchParams.set('draft', state.committedPackageId);
+      window.location.assign(target.href);
+    }
     if (b.hasAttribute('data-save')) void run(async () => {});
     if (b.hasAttribute('data-add')) void run(async () => {
       const next = { id: `n-${createUuid().replaceAll('-','')}`, title: 'New guided clip', description: 'Faculty instructions to be completed.', prompt: 'Watch the clip, then continue.', action: 'Continue', videoAsset: null, clipOnly: true };

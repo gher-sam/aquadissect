@@ -11,7 +11,7 @@ const actionLabel = { archive: 'Archive', restore: 'Restore', delete: 'Permanent
 export function mountRecordManagement(host, onChanged = () => {}) {
   if (!host || mounted.has(host)) return;
   mounted.add(host);
-  const state = { resource: 'students', view: 'current', q: '', page: 1, perPage: 25, data: { rows: [], total: 0, lastPage: 1, audit: [] }, selected: new Set(), action: 'archive', reason: '', loading: false, error: '', success: '' };
+  const state = { resource: 'students', view: 'current', q: '', page: 1, perPage: 25, auditPage: 1, auditOpen: false, data: { rows: [], total: 0, lastPage: 1, audit: [] }, selected: new Set(), action: 'archive', reason: '', loading: false, error: '', success: '' };
   let sequence = 0;
   let review = null;
   let preparing = false;
@@ -23,8 +23,11 @@ export function mountRecordManagement(host, onChanged = () => {}) {
     host.innerHTML = `<div class="record-management">
       <div class="page-guidance"><p>Archive retains records and can be reversed. Permanent deletion is restricted to unused entries. Saved learning results, enrollments, published content and review history are protected.</p></div>
       ${state.error ? `<p class="record-error" role="alert">${e(state.error)}</p>` : ''}${state.success ? `<p class="record-success" role="status">${e(state.success)}</p>` : ''}
+      <div class="workspace-data-scroll"><table class="workspace-data-table record-categories"><caption>Record types</caption>
+        <thead><tr><th scope="col">Record type</th><th scope="col">Action</th></tr></thead>
+        <tbody>${Object.entries(resources).map(([key, label]) => `<tr><th scope="row">${e(label)}</th><td><button class="portal-secondary" type="button" data-record-resource="${key}" aria-label="Open ${e(label)}" ${state.resource === key ? 'aria-current="true"' : ''}>${state.resource === key ? 'Viewing records' : 'Open records'}</button></td></tr>`).join('')}</tbody></table></div>
       <form data-record-filters class="record-filters">
-        <label class="portal-field">Record type${selector('resource', resources, state.resource)}</label>
+        <input type="hidden" name="resource" value="${state.resource}">
         <label class="portal-field">Show${selector('view', {current:'Current records',archived:'Archived records',all:'All records'}, state.view)}</label>
         <label class="portal-field record-search">Search<input name="q" type="search" maxlength="120" value="${e(state.q)}" placeholder="Name, student ID, section or version"></label>
         <button type="submit" class="portal-secondary">Search / refresh</button>
@@ -42,11 +45,14 @@ export function mountRecordManagement(host, onChanged = () => {}) {
         <label class="portal-field record-reason">Reason<textarea name="reason" required minlength="10" maxlength="500" rows="2" placeholder="Explain the administrative reason. Keep passwords, codes and private personal details out of this field.">${e(state.reason)}</textarea></label>
         <button class="portal-primary" type="submit" data-record-review-button disabled>Review selection</button>
       </form>
-      <section class="workspace-panel record-audit"><h2>Recent bulk actions</h2><p>Completed actions record the administrator, selected record IDs, reason and time.</p>
+      <details class="workspace-panel record-audit" ${state.auditOpen ? 'open' : ''}><summary>Recent bulk actions (${state.data.auditTotal ?? 0})</summary><p>Completed actions record the administrator, selected record IDs, reason and time.</p>
         ${state.data.audit.length ? `<div class="roster-table-scroll" tabindex="0" role="region" aria-label="Recent bulk action history"><table><thead><tr><th>Time</th><th>Action</th><th>Records</th><th>Administrator</th><th>Reason</th></tr></thead><tbody>${state.data.audit.map(a => `<tr><td>${e(new Date(a.createdAt).toLocaleString())}</td><td>${e(actionLabel[a.action])} · ${e(resources[a.resource])}</td><td>${a.count}</td><td>Account ${a.actorId}</td><td>${e(a.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p>No bulk actions have been completed.</p>'}
-      </section>
+        ${state.data.auditLastPage > 1 ? `<div class="record-pager" aria-label="Bulk action history pages"><button type="button" class="portal-secondary" data-audit-page="previous" ${state.auditPage <= 1 ? 'disabled' : ''}>Previous</button><span>Page ${state.auditPage} of ${state.data.auditLastPage}</span><button type="button" class="portal-secondary" data-audit-page="next" ${state.auditPage >= state.data.auditLastPage ? 'disabled' : ''}>Next</button></div>` : ''}
+      </details>
     </div>`;
     host.querySelectorAll('input,select,textarea,button').forEach(control => { if (state.loading) control.disabled = true; });
+    const audit = host.querySelector('.record-audit');
+    audit.addEventListener('toggle', () => { if (audit.isConnected) state.auditOpen = audit.open; });
     updateSelection();
   }
 
@@ -59,15 +65,24 @@ export function mountRecordManagement(host, onChanged = () => {}) {
     host.querySelector('[data-record-review-button]').disabled = !count || state.loading;
   }
 
-  async function load() {
+  async function load(keepSelection = false) {
     const current = ++sequence;
-    state.selected.clear(); state.loading = true; state.error = '';
+    if (!keepSelection) {
+      state.selected.clear();
+      state.data = { ...state.data, rows: [], total: 0, lastPage: 1 };
+    }
+    state.loading = true; state.error = '';
     render();
     try {
-      const params = new URLSearchParams({resource:state.resource,view:state.view,q:state.q,page:String(state.page),perPage:String(state.perPage)});
+      const params = new URLSearchParams({resource:state.resource,view:state.view,q:state.q,page:String(state.page),perPage:String(state.perPage),auditPage:String(state.auditPage)});
       const data = await request(`/api/admin/records?${params}`);
       if (current !== sequence) return;
       state.data = data;
+      if (keepSelection) {
+        const visible = new Set(data.rows.map(row => row.id));
+        for (const id of state.selected) if (!visible.has(id)) state.selected.delete(id);
+      }
+      if (state.auditPage > data.auditLastPage) { state.auditPage = data.auditLastPage; return load(keepSelection); }
       if (state.page > data.lastPage) { state.page = data.lastPage; return load(); }
     } catch (error) { if (current === sequence) state.error = error.message; }
     finally { if (current === sequence) { state.loading = false; render(); } }
@@ -99,8 +114,12 @@ export function mountRecordManagement(host, onChanged = () => {}) {
     host.append(dialog); dialog.showModal();
   }
 
+  host.addEventListener('input', event => {
+    if (event.target.name === 'reason') state.reason = event.target.value;
+  });
   host.addEventListener('change', event => {
     if (preparing || committing) return;
+    if (event.target.name === 'action') state.action = event.target.value;
     if (event.target.matches('[data-record-select-page]')) {
       state.selected = event.target.checked ? new Set(state.data.rows.map(row => row.id)) : new Set();
       host.querySelectorAll('[data-record-id]').forEach(input => { input.checked = state.selected.has(Number(input.dataset.recordId)); });
@@ -120,6 +139,21 @@ export function mountRecordManagement(host, onChanged = () => {}) {
 
   host.addEventListener('click', event => {
     if (preparing || committing) return;
+    const category = event.target.closest('[data-record-resource]');
+    if (category && !state.loading) {
+      state.resource = category.dataset.recordResource;
+      state.page = 1; state.q = ''; state.reason = ''; state.success = '';
+      state.action = 'archive';
+      void load().then(() => host.querySelector('.record-table')?.focus());
+      return;
+    }
+    const history = event.target.closest('[data-audit-page]');
+    if (history && !history.disabled) {
+      state.auditOpen = true;
+      state.auditPage += history.dataset.auditPage === 'next' ? 1 : -1;
+      void load(true).then(() => host.querySelector('.record-audit summary')?.focus({ preventScroll: true }));
+      return;
+    }
     const page = event.target.closest('[data-record-page]');
     if (page && !page.disabled) { state.page += page.dataset.recordPage === 'next' ? 1 : -1; state.success = ''; void load(); }
     if (event.target.closest('[data-record-cancel]') && !committing) closeReview();

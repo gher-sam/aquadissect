@@ -1,3 +1,4 @@
+import { rosterTable, setupRosterTables } from './rosterTables.js';
 import { request, appUrl } from './api.js';
 import { escapeHtml as e } from './format.js';
 import { showFishDetails, fishProfileFields } from '../fishDetails.js';
@@ -93,8 +94,11 @@ export async function mountAssessmentPanel(container,state){
       const learnerLabel=id=>{if(role==='student')return 'You';const learner=state.classes.find(c=>c.id===study.classId)?.students?.find(u=>u.id===id);return learner ? learner.name+' ('+(learner.identityNumber||id)+')' : 'Account '+id;};
       const section=document.createElement('article');section.className='enhancement-panel';
       const score=(a,state)=>state==='voided'?'Voided — history retained':a?`${a.score} / ${a.total}`:'Not yet taken';
-      section.innerHTML=`<h3>${e(study.title)} · ${e(study.instrumentVersion)}</h3><p>Section ${study.classId} · ${e(study.status)}</p><div class="table-scroll"><table><thead><tr><th>Learner</th><th>Pretest</th><th>Posttest</th><th>Change</th></tr></thead><tbody>${study.rows.map(row=>`<tr><td>${e(learnerLabel(row.studentId))}</td><td>${score(row.pre,row.preState)}</td><td>${score(row.post,row.postState)}</td><td>${row.pointDifference===null?'Awaiting a complete pair':`${row.pointDifference>0?'+':''}${row.pointDifference} points · ${row.percentagePointDifference>0?'+':''}${row.percentagePointDifference} percentage points`}</td></tr>`).join('')}</tbody></table></div><a href="${appUrl('/api/paired-assessments/'+study.id+'/export')}">Download score CSV</a>`;
+      section.innerHTML=`<h3>${e(study.title)} · ${e(study.instrumentVersion)}</h3><p>Section ${study.classId} · ${e(study.status)}</p>${role === 'student' ? `<div class="table-scroll"><table><thead><tr><th>Learner</th><th>Pretest</th><th>Posttest</th><th>Change</th></tr></thead><tbody>${study.rows.map(row=>`<tr><td>${e(learnerLabel(row.studentId))}</td><td>${score(row.pre,row.preState)}</td><td>${score(row.post,row.postState)}</td><td>${row.pointDifference===null?'Awaiting a complete pair':`${row.pointDifference>0?'+':''}${row.pointDifference} points · ${row.percentagePointDifference>0?'+':''}${row.percentagePointDifference} percentage points`}</td></tr>`).join('')}</tbody></table></div>` : rosterTable('scores-' + study.id, 'Recorded pretest and posttest scores', ['Learner', 'Pretest', 'Posttest', 'Change'], '')}<a href="${appUrl('/api/paired-assessments/'+study.id+'/export')}">Download score CSV</a>`;
       host.append(section);
+      if (role !== 'student') setupRosterTables(section, { ['scores-' + study.id]: {
+        url: '/api/paired-assessments/' + study.id + '/scores', renderRows: rows => rows.map(row=>`<tr><td>${e(row.learner)}</td><td>${score(row.pre,row.preState)}</td><td>${score(row.post,row.postState)}</td><td>${row.pointDifference===null?'Awaiting a complete pair':`${row.pointDifference>0?'+':''}${row.pointDifference} points · ${row.percentagePointDifference>0?'+':''}${row.percentagePointDifference} percentage points`}</td></tr>`).join(''),
+      } });
       if(role!=='student'&&study.status==='approved')section.insertAdjacentHTML('beforeend','<p>Faculty approved · Awaiting administrator activation. Students cannot access this test pair yet. An administrator must publish and assign the reviewed lesson, then select “Activate approved tests” here.</p>');
       if(role==='student'){
         const row=study.rows.find(r=>r.studentId===owner);

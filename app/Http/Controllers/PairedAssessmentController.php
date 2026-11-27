@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TablePage;
+
 use App\Models\AssessmentAttempt;
 use App\Models\AssessmentEvent;
 use App\Models\AssessmentStudy;
@@ -43,6 +45,22 @@ class PairedAssessmentController extends Controller
         }
 
         return response()->json(['studies' => $query->orderByDesc('id')->get()->map(fn ($s) => $this->payload($r, $s))]);
+    }
+
+    public function scores(Request $request, AssessmentStudy $study)
+    {
+        abort_if($request->user()->role === 'student', 403);
+        $this->access($request, $study);
+        $rows = $this->payload($request, $study)['rows'];
+        $names = User::whereIn('id', collect($rows)->pluck('studentId'))->get(['id', 'first_name', 'last_name', 'identity_number'])->keyBy('id');
+        $records = collect($rows)->map(function ($row) use ($names) {
+            $person = $names->get($row['studentId']);
+            $row['learner'] = $person ? trim($person->first_name.' '.$person->last_name).' ('.($person->identity_number ?: $person->id).')' : 'Account '.$row['studentId'];
+            return $row;
+        });
+        return TablePage::from($request, $records, fn ($row) => [
+            $row['learner'], $row['pre']['score'] ?? $row['preState'], $row['post']['score'] ?? $row['postState'], $row['pointDifference'],
+        ]);
     }
 
     private function payload(Request $r, AssessmentStudy $s): array

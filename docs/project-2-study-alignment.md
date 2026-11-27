@@ -670,6 +670,44 @@ evidence of faculty acceptance, research validation or learning effectiveness.
 Engineering checks and release evidence are recorded separately in
 `docs/reporting-verification.md`.
 
+## November 17, 2026: Manuscript knowledge and evaluation analysis revision
+
+The user approved a versioned full-manuscript revision based on retained v1.3.1,
+with at least 80 rendered Chapter IV pages excluding appendices. Preserve the
+original manuscripts and source records. Use the current 52-student evaluation
+snapshot, keep the two faculty/instructor submissions separate, and reconcile the
+historical 50-student snapshot explicitly. This is a manuscript analysis decision,
+not an expansion of eligibility, recruitment, instrument approval or study scope.
+
+The first semester of AY 2026-2027 remains the confirmed study term. Disclose
+conflicting summer labels in application offering metadata without editing live
+academic records for the manuscript. Keep the active knowledge instrument and
+disabled older instrument separate. Analyze only valid matched active-instrument
+scores; missing values never become zero or an inferred historical pair.
+
+The original paired knowledge comparison remains primary. The user approved
+exploratory repeated-measures and Time by Section ANOVA, baseline-adjusted linear
+regression with diagnostics and robust sensitivity, paired bootstrap intervals,
+and appropriate questionnaire consistency analysis. Record actual jamovi/R/jmv
+versions and retain runnable syntax, native outputs and deidentified datasets.
+Do not call data-only OMV files saved analysis workspaces. State that the added
+analyses were authorized for this revision after data were available; no prior
+institutional approval or prospective registration is inferred.
+
+Use descriptive score transitions across 0-5, 6-10, 11-15, 16-20 and 21-25 bands.
+The user selected a transition matrix instead of a predictive confusion matrix.
+No validated predicted class, reference mastery label, classification accuracy,
+precision, recall, F1 or ROC result is invented. The bands are display intervals,
+not approved mastery cutoffs. Do not join knowledge and questionnaire records
+without a verified shared participant key.
+
+Report identical forms, saved submission intervals, incomplete pairs, baseline
+differences and one-group design limits. Knowledge change, perceived software
+quality, instrument consistency, biological validation, preparedness and observed
+practical performance remain distinct. This decision does not establish completion
+of missing procedures, permissions, validation or outcomes. Private research data
+and manuscript artifacts remain outside source releases.
+
 ## November 17, 2026: Reef Quest interface and motion preferences
 
 The user selected Reef Quest after reviewing three interface directions and
@@ -802,3 +840,19 @@ Offer an anonymous demo of First Dive, a short sample lesson and Return Dive. Us
 independently authored sample questions and score them in the open browser tab.
 A visitor can compare their own two sample scores and start again. Keep demo
 answers and scores out of all class records, attempts, reports and research data.
+
+## November 26, 2026 - Reviewer-requested interface and instructor authoring
+
+Use ocean blue for ordinary actions, clearer text and consistent spacing. Preserve
+navigation position across pages, keep notebook controls accessible while scrolling,
+and present notification and administrative data in searchable or paged tables as
+appropriate. Keep secondary history collapsible. The public sign-in artwork is an
+original AI-generated decorative rabbitfish illustration authorized for AquaDissect
+branding. It is separate from reviewed lesson packages and anatomical reference media.
+
+Instructors can start a new guided lesson version from an existing Rabbitfish
+package on their dashboard. Faculty author steps, may use the existing optional
+copy-and-paste wording helper, and submit a saved draft for independent review
+before administrator publication. Existing review and assignment rules apply.
+Direct AI provider integration remains deferred. These interface changes do not
+establish content validation, learner acceptance or research outcomes.

@@ -11,8 +11,8 @@ body { background:var(--reef-bg); color:var(--reef-navy); }
 .portal-main,.portal-page,.app-shell { background:var(--reef-bg); }
 .dashboard-topbar,.app-header { background:#fff; color:var(--reef-navy); border-color:var(--reef-border); }
 .portal-page-title h1,.dashboard-hero h1 { color:var(--reef-navy); }
-.portal-primary,.primary-button,#workspaceTool button.portal-primary,.workspace-dialog button.portal-primary { background:var(--reef-coral); border-color:var(--reef-coral); color:#fff; border-radius:10px; box-shadow:0 3px 0 #963228; }
-.portal-primary:hover,.primary-button:hover,#workspaceTool button.portal-primary:hover { background:#ae382d; border-color:#ae382d; color:#fff; }
+.portal-primary,.primary-button,#workspaceTool button.portal-primary,.workspace-dialog button.portal-primary { background:var(--reef-blue); border-color:var(--reef-blue); color:#fff; border-radius:10px; box-shadow:0 3px 0 var(--color-primary-deep); }
+.portal-primary:hover,.primary-button:hover,#workspaceTool button.portal-primary:hover { background:var(--color-primary-deep); border-color:var(--color-primary-deep); color:#fff; }
 .portal-secondary,.text-button,.scene-button,#workspaceTool button,.workspace-dialog button { border-radius:10px; }
 .portal-secondary:hover,.text-button:hover { border-color:var(--reef-blue); }
 .species-card,.class-card,.assignment-card,.package-import-card,.download-summary,.dashboard-card,.dashboard-stat-card,.workspace-panel,.status-card,.module-grid>article,.admin-table-card,.admin-operations-card,.learning-module-card,.access-card,.flow-grid>article,.panel-surface,.practice-dialog { border-radius:18px; border-color:var(--reef-border); }
@@ -110,3 +110,22 @@ html[data-aq-motion=off] *,html[data-aq-motion=off] *::before,html[data-aq-motio
 @media(max-width:1050px) { .dashboard-system-status-label { display:none; } .workspace-search { max-width:220px; } }
 @media(max-width:780px) { .reef-hero { grid-template-columns:minmax(0,1fr) minmax(150px,35%); padding:22px; } .dashboard-topbar { flex-wrap:wrap; } .reef-motion-button { margin-left:auto; } .reef-home-grid { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:500px) { .reef-hero { grid-template-columns:minmax(0,1fr); gap:22px; } .reef-hero h2 { font-size:22px; } .reef-hero-art img { height:150px; } .reef-trail-card,.reef-collection-card,.reef-practice-card { padding:17px; } .reef-trail { gap:9px; } .reef-trail strong { font-size:13px; } .reef-trail small { font-size:12px; } .reef-trail li:not(:last-child)::after { left:44px; } .reef-context-label select { font-size:16px; } .reef-badge-list { gap:16px 10px; } .reef-badge { align-items:flex-start; flex-direction:column; } .reef-motion-button { font-size:12px; padding:8px; } .header-actions { flex-wrap:wrap; } }
+
+.is-authenticated .sidebar-install:not([hidden]) { display:flex; align-items:center; gap:10px; flex:none; margin:4px 10px; padding:9px 12px; min-height:44px; border:1px solid #57758b; border-radius:8px; background:transparent; color:white; font:inherit; }
+.sidebar-install svg { flex:none; width:20px; height:20px; }
+#portalSidebar .sidebar-install[hidden] { display:none !important; }
+#aquaPortal:not(.is-authenticated) .sidebar-install, .is-desktop-collapsed .sidebar-install span { display:none; }
+.is-authenticated .dashboard-system-status.is-offline:not([hidden]) { display:flex; }
+.is-offline .dashboard-system-status-label { display:inline; color:#763a05; }
+.is-authenticated .portal-page > :is(.workspace-panel,.portal-page-title), .record-management .workspace-panel { padding:clamp(16px, 2vw, 24px); }
+.workspace-data-scroll { max-width:100%; overflow-x:auto; }
+.workspace-data-table { width:100%; border-collapse:collapse; color:var(--reef-navy); }
+.workspace-data-table :is(th,td) { padding:10px 12px; border-bottom:1px solid var(--reef-border); text-align:left; vertical-align:middle; }
+.workspace-data-table th { background:var(--color-surface-soft); color:var(--reef-navy); }
+.workspace-data-table a { color:var(--color-primary-deep); }
+.workspace-data-table time { color:var(--reef-muted); }
+.workspace-data-table .is-unread :is(a,.notice-status) { font-weight:700; }
+.workspace-data-table .notice-status { white-space:nowrap; }
+.workspace-data-table .is-unread .notice-status { color:#123e9e; }
+.reef-hero .portal-primary { background:#fff; color:#123e9e; border-color:#fff; }
+.reef-hero .portal-primary:hover { background:#e5efff; color:#12324a; }
