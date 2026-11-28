@@ -411,7 +411,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
       elements.dashboardContent.insertAdjacentHTML(user.role === 'student' ? 'beforeend' : 'afterbegin', user.role === 'student' ? studentOrientationPath(bootstrap.tutorials, state.classes, { user, packages: state.species, learningModules: state.learningModules, offline: !state.readinessConfirmed || bootstrap.offlineShell || !navigator.onLine }) : startHereCard(bootstrap.tutorials));
       if (user.role === 'admin') setupRosterTables(elements.dashboardContent, { approvals: { url: '/api/admin/pending-instructors', renderRows: pendingInstructorRows } });
       reefQuest?.destroy(); reefQuest = null;
-      if (user.role === 'student') reefQuest = mountReefQuest(elements.dashboardContent.querySelector('#reefQuest'), { getState: () => state, openPackage });
+      if (user.role === 'student') reefQuest = mountReefQuest(elements.dashboardContent.querySelector('#reefQuest'), { getState: () => state, openPackage, openSafety: () => showPage('safety') });
     }
     if (name === 'library') elements.library.innerHTML = speciesLibrary(state.species, { singleSpecies: state.currentUser?.role !== 'student' });
     if (name === 'safety') {

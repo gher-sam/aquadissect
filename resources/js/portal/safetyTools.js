@@ -156,7 +156,7 @@ function stepContent(step, manifest, selectedKey) {
 function activityMarkup(activity) {
   return `<form class="module-activity" data-module-activity>
     <div class="module-activity-heading"><span class="portal-kicker">Unlimited retries</span><h2>Tool-selection check</h2><p>Submit once to complete this required step. Your score is retained for feedback and does not control completion.</p></div>
-    ${(activity.questions || []).map((question, index) => `<fieldset><legend><span>${index + 1}</span>${escapeHtml(question.question)}</legend>${question.options.map((option) => `<label><input type="radio" name="${escapeHtml(question.id)}" value="${escapeHtml(option)}" required><span>${escapeHtml(option)}</span></label>`).join('')}</fieldset>`).join('')}
+    ${(activity.questions || []).map((question, index) => `<fieldset><legend><span>${index + 1}</span> ${escapeHtml(question.question)}</legend>${question.options.map((option) => `<label><input type="radio" name="${escapeHtml(question.id)}" value="${escapeHtml(option)}" required><span>${escapeHtml(option)}</span></label>`).join('')}</fieldset>`).join('')}
     <button class="portal-primary" type="submit">Submit formative activity</button>
     <p class="module-activity-result" role="status" aria-live="assertive" aria-atomic="true" tabindex="-1"></p>
   </form>`;

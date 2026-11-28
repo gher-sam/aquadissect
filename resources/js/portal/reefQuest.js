@@ -5,24 +5,25 @@ import { animateFeedback } from '../motionPreferences.js';
 
 import { questContexts, questBadgeView } from './reefQuestView.js';
 
-export function mountReefQuest(root, { getState, openPackage }) {
+export function mountReefQuest(root, { getState, openPackage, openSafety }) {
   const owner = String(getState().currentUser?.id);
   const contexts = questContexts(getState().classes, getState().species);
   const field = root.querySelector('[data-quest-context]');
   field.innerHTML = `<option value="">${contexts.length ? 'Choose a section and lesson' : 'No available lesson assignment'}</option>${contexts.map(c => `<option value="${e(c.key)}">${e(c.section.name)} · ${e(c.record.commonName)} · v${e(c.record.version)}</option>`).join('')}`;
   if (contexts.length === 1) field.value = contexts[0].key;
-  let version = 0, controller = null, disposed = false, canPractice = false;
+  let version = 0, controller = null, disposed = false, canPractice = false, needsSafety = false;
   const node = name => root.querySelector(`[data-quest-${name}]`);
   const current = () => !disposed && root.isConnected && !signOutPending() && String(getState().currentUser?.id) === owner && getState().currentUser?.role === 'student';
   const online = () => navigator.onLine && getState().readinessConfirmed;
   const selected = () => contexts.find(context => context.key === field.value);
   function clear() {
-    version++; controller?.abort(); canPractice = false;
+    version++; controller?.abort(); canPractice = false; needsSafety = false;
     node('xp').textContent = 'Not confirmed'; node('count').textContent = 'Not confirmed'; node('badges').replaceChildren();
     node('badge-note').textContent = 'Choose a section and lesson to confirm your collection.';
     node('safety').textContent = node('lesson').textContent = node('practice').textContent = 'Choose a lesson';
     node('safety-icon').classList.remove('is-complete');
     node('practice-open').disabled = true; node('continue').disabled = true;
+    node('continue').innerHTML = 'Choose your activity <i data-lucide="arrow-right" aria-hidden="true"></i>';
     root.querySelector('.reef-hero-art').hidden = true;
     const image = root.querySelector('.reef-hero-art img');
     image.onload = image.onerror = null; image.removeAttribute('src');
@@ -48,7 +49,20 @@ export function mountReefQuest(root, { getState, openPackage }) {
     node('safety').textContent = !gate ? 'Check online' : !gate.required ? 'Not assigned' : gate.overridden ? 'Exception active' : gate.satisfied ? 'Completed' : 'Preparation required';
     node('safety-icon').classList.toggle('is-complete', Boolean(gate?.required && gate.satisfied && !gate.overridden));
     node('lesson').textContent = context.ready ? 'Ready to explore' : 'Prerequisite pending';
-    if (!context.ready) { node('practice').textContent = 'Prerequisite pending'; node('badge-note').textContent = 'Complete the assigned safety prerequisite or check your teacher’s instructions.'; return; }
+    if (!context.ready) {
+      node('practice').textContent = 'Prerequisite pending';
+      node('badge-note').textContent = 'Complete the assigned safety prerequisite or check your teacher’s instructions.';
+      if (gate?.required && !gate.satisfied && !gate.overridden && typeof openSafety === 'function') {
+        needsSafety = true;
+        node('continue').disabled = false;
+        node('continue').innerHTML = 'Complete Safety &amp; Tools <i data-lucide="arrow-right" aria-hidden="true"></i>';
+        document.dispatchEvent(new CustomEvent('aquadissect-refresh-icons'));
+      } else {
+        node('continue').disabled = true;
+        node('continue').textContent = 'Prerequisite pending';
+      }
+      return;
+    }
     node('continue').disabled = false; node('continue').innerHTML = 'Continue learning <i data-lucide="arrow-right" aria-hidden="true"></i>';
     const generation = version; controller = new AbortController();
     if (record.naturalImageUrl) {
@@ -87,6 +101,7 @@ export function mountReefQuest(root, { getState, openPackage }) {
   const onClick = event => {
     const practice = event.target.closest('[data-quest-practice-open]');
     if (!practice && !event.target.closest('[data-quest-continue]')) return;
+    if (!practice && current() && online() && needsSafety && typeof openSafety === 'function') { openSafety(); return; }
     const context = selected();
     if (current() && online() && context?.ready && (!practice || canPractice)) void openPackage(context.record.id, 'auto', context.section.id, Boolean(practice));
   };

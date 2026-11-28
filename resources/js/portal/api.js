@@ -1,7 +1,7 @@
 import { signOutPending } from './sessionAccess.js';
 
-const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
-const baseUrl = String(window.AQUADISSECT_BASE_URL || '').replace(/\/$/, '');
+const csrfToken = globalThis.document?.querySelector('meta[name="csrf-token"]')?.content || '';
+const baseUrl = String(globalThis.window?.AQUADISSECT_BASE_URL || '').replace(/\/$/, '');
 
 export function appUrl(path = '') {
   const normalizedPath = path === '' || path.startsWith('/') ? path : `/${path}`;

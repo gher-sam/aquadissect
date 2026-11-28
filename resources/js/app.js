@@ -318,7 +318,7 @@ function renderTargets() {
 function renderQuiz() {
   const isQuiz = state.steps[state.step]?.kind === 'quiz';
   elements.quiz.hidden = !isQuiz;
-  elements.quiz.innerHTML = isQuiz ? state.questions.map((question, index) => `<fieldset class="quiz-question"><legend><span>${index + 1}</span>${escapeHtml(question.question)}</legend><div class="quiz-options">${question.options.map((option) => `<label><input type="radio" name="${escapeHtml(question.id)}" value="${escapeHtml(option)}"><span>${escapeHtml(option)}</span></label>`).join('')}</div></fieldset>`).join('') : '';
+  elements.quiz.innerHTML = isQuiz ? state.questions.map((question, index) => `<fieldset class="quiz-question"><legend><span>${index + 1}</span> ${escapeHtml(question.question)}</legend><div class="quiz-options">${question.options.map((option) => `<label><input type="radio" name="${escapeHtml(question.id)}" value="${escapeHtml(option)}"><span>${escapeHtml(option)}</span></label>`).join('')}</div></fieldset>`).join('') : '';
 }
 
 let quizSaving = false;

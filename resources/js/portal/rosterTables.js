@@ -1,3 +1,4 @@
+import { request } from './api.js';
 import { escapeHtml } from './format.js';
 
 export function rosterTable(key, title, columns, rows) {
@@ -98,7 +99,6 @@ export function setupRosterTables(root, sources) {
         url.searchParams.set('direction', view.descending ? 'desc' : 'asc');
       }
       try {
-        const { request } = await import('./api.js');
         const data = await request(url.pathname + url.search, { signal: controller.signal });
         if (number !== requestNumber || !panel.isConnected) return;
         view.page = data.page;

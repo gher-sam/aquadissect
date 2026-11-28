@@ -455,6 +455,10 @@ h6 {
   font-variant-numeric: tabular-nums;
 }
 
+#notificationCount[hidden] {
+  display: none;
+}
+
 .workspace-search input,
 .workspace-bell {
   min-height: 44px;

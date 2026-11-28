@@ -113,7 +113,8 @@ svg {
   position: relative;
   z-index: 20;
   display: grid;
-  grid-template-columns: 1fr minmax(260px, 430px) 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 420px) minmax(0, 1fr);
+  gap: 16px;
   align-items: center;
   min-height: var(--header-height);
   padding: 10px clamp(16px, 2vw, 32px);
@@ -145,6 +146,12 @@ svg {
 
 .brand-lockup {
   gap: 12px;
+  min-width: 0;
+}
+
+.brand-lockup > span:last-child {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .brand-lockup strong,
@@ -153,7 +160,7 @@ svg {
 }
 
 .brand-lockup small {
-  max-width: min(34vw, 330px);
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -176,6 +183,7 @@ svg {
 
 .brand-mark {
   display: grid;
+  flex-shrink: 0;
   width: 42px;
   height: 42px;
   place-items: center;
@@ -1362,7 +1370,8 @@ dialog > p:not(.eyebrow) {
   .app-header {
     position: sticky;
     top: 0;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
     padding-top: max(10px, env(safe-area-inset-top));
   }
 
