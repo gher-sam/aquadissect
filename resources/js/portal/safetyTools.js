@@ -159,6 +159,7 @@ function activityMarkup(activity) {
     ${(activity.questions || []).map((question, index) => `<fieldset><legend><span>${index + 1}</span> ${escapeHtml(question.question)}</legend>${question.options.map((option) => `<label><input type="radio" name="${escapeHtml(question.id)}" value="${escapeHtml(option)}" required><span>${escapeHtml(option)}</span></label>`).join('')}</fieldset>`).join('')}
     <button class="portal-primary" type="submit">Submit formative activity</button>
     <p class="module-activity-result" role="status" aria-live="assertive" aria-atomic="true" tabindex="-1"></p>
+    <div class="module-completion-next" data-module-completion-next hidden></div>
   </form>`;
 }
 
@@ -179,6 +180,8 @@ export function createModuleExperience(container, manifest, record, callbacks = 
   const completed = new Set(record.progress?.completedStepIds || []);
   let saving = false;
   let activitySubmitted = Boolean(record.progress?.activitySubmitted);
+  let moduleCompleted = Boolean(record.progress?.completed);
+  let modulePendingSync = Boolean(record.progress?.pendingSync);
   let reducedMotion = !motionAllowed();
   let index = Math.max(0, steps.findIndex((step) => !completed.has(step.id)));
   if (index < 0) index = 0;
@@ -276,6 +279,7 @@ export function createModuleExperience(container, manifest, record, callbacks = 
     if (!callbacks.onProgress) completionButton.textContent = index < steps.length - 1 ? 'Next step' : 'Preview finished';
     completionButton.disabled = step.id === 'tool-selection';
     activitySlot.innerHTML = step.id === 'tool-selection' ? activityMarkup(manifest.activity || {}) : '';
+    renderCompletionNext();
     if (!callbacks.onProgress && activitySlot.querySelector('button[type="submit"]')) activitySlot.querySelector('button[type="submit"]').textContent = 'Preview activity';
     container.querySelectorAll('[data-module-step]').forEach((button, stepIndex) => {
       button.classList.toggle('is-current', stepIndex === index);
@@ -300,6 +304,22 @@ export function createModuleExperience(container, manifest, record, callbacks = 
     focusNode?.focus({ preventScroll: true });
   }
 
+  function renderCompletionNext() {
+    const panel = activitySlot.querySelector('[data-module-completion-next]');
+    if (!panel) return;
+    if (!callbacks.onProgress || (!modulePendingSync && !moduleCompleted)) {
+      panel.hidden = true;
+      panel.classList.remove('is-queued');
+      panel.replaceChildren();
+      return;
+    }
+    panel.hidden = false;
+    panel.classList.toggle('is-queued', modulePendingSync);
+    panel.innerHTML = modulePendingSync
+      ? '<p><strong>Saved on this device</strong><span>Reconnect and synchronize to confirm completion and unlock assigned species lessons.</span></p><div class="module-completion-next__actions"><button class="portal-secondary" type="button" data-module-next-page="downloads">Open Offline access</button></div>'
+      : '<p><strong>Safety &amp; Tools complete</strong><span>Your assigned species lessons are ready to check.</span></p><div class="module-completion-next__actions"><button class="portal-primary" type="button" data-module-next-page="library">Open Species lessons</button><button class="portal-secondary" type="button" data-module-next-page="home">Return to Home</button></div>';
+  }
+
   async function saveProgress(answers = null) {
     const result = await callbacks.onProgress?.({
       completedStepIds: [...completed],
@@ -311,6 +331,8 @@ export function createModuleExperience(container, manifest, record, callbacks = 
       completed.clear();
       result.progress.completedStepIds.forEach((id) => completed.add(id));
       activitySubmitted = Boolean(result.progress.activitySubmitted);
+      moduleCompleted = Boolean(result.progress.completed);
+      modulePendingSync = Boolean(result.queued || result.progress.pendingSync);
     }
     return result;
   }
@@ -337,6 +359,8 @@ export function createModuleExperience(container, manifest, record, callbacks = 
   }, { signal });
 
   container.addEventListener('click', async (event) => {
+    const nextNav = event.target.closest('[data-module-next-page]');
+    if (nextNav) { callbacks.onNavigate?.(nextNav.dataset.moduleNextPage); return; }
     if (event.target.closest('[data-close-learning-module]')) {
       eventController.abort();
       moduleExperienceControllers.delete(container);
@@ -401,6 +425,7 @@ export function createModuleExperience(container, manifest, record, callbacks = 
         currentResult.textContent = moduleSaveMessage(result, Boolean(callbacks.onProgress));
         currentResult.focus({ preventScroll: true });
       }
+      renderCompletionNext();
       if (callbacks.onProgress && result?.progress?.completed) callbacks.onComplete?.(result);
     } catch (error) {
       if (signal.aborted) return;

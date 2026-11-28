@@ -773,6 +773,12 @@
 .module-activity label { display: flex; min-height: 44px; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid #d4e3ed; border-radius: 10px; background: #ffffff; cursor: pointer; }
 .module-activity label:hover { border-color: var(--reef-blue, #155eef); background: #edf4ff; }
 .module-activity-result { min-height: 24px; color: #002c83; font-weight: 800; }
+.module-completion-next { display: grid; gap: 12px; margin-top: 16px; padding: 16px; border: 1px solid #bce2db; border-radius: 14px; background: #edf8f6; color: var(--reef-navy, #12324a); }
+.module-completion-next.is-queued { border-color: #fde68a; background: #fffbeb; }
+.module-completion-next p { display: grid; gap: 4px; margin: 0; }
+.module-completion-next span { color: var(--reef-muted, #425b6e); font-size: 13px; }
+.module-completion-next__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.module-completion-next[hidden] { display: none !important; }
 .portal-page-title--compact { margin-top: 30px; }
 
 @media (max-width: 900px) {

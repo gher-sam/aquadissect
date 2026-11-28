@@ -783,6 +783,13 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
             catch { showToast('Safety progress is saved. Reopen the page to refresh lesson availability.', { tone: 'error', persistent: true }); }
           }
         },
+        onNavigate: (page) => {
+          closeModuleExperience(elements.safetyExperience);
+          state.openLearningModule = null;
+          elements.safetyExperience.hidden = true;
+          elements.safety.hidden = false;
+          showPage(page);
+        },
         onError: (error) => showToast(error.message, { tone: 'error', persistent: true }),
       });
       setSkipDestination('portal');

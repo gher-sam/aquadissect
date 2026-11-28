@@ -492,6 +492,7 @@ h2 {
   grid-template-columns: 24px 1fr;
   gap: 10px;
   margin-top: 18px;
+  margin-bottom: 18px;
   padding-top: 16px;
   border-top: 1px solid var(--color-border);
   color: var(--color-muted-text);
@@ -533,6 +534,23 @@ h2 {
   padding: 14px clamp(20px, 2vw, 28px) clamp(16px, 2vw, 22px);
   border-top: 1px solid var(--reef-border, #ccdde8);
   background: #ffffff;
+  box-shadow: 0 -4px 12px rgb(18 50 74 / 5%);
+}
+
+.lesson-action-hint {
+  margin: 0 0 10px;
+  color: var(--reef-muted, #425b6e);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.lesson-action-hint.is-ready {
+  color: #115d51;
+}
+
+.lesson-action-hint[hidden] {
+  display: none;
 }
 
 .primary-button {

@@ -77,6 +77,7 @@ app.innerHTML = `
         <button class="text-button notebook-entry" id="notebookButton" type="button" aria-label="Open observation notebook" hidden><i data-lucide="clipboard-list"></i><span>Open observation notebook</span></button>
         <div class="lesson-tip" id="lessonTip"><i data-lucide="info" aria-hidden="true"></i><p><strong>Educational visualization</strong><span id="lessonSafety">Follow instructor guidance and applicable laboratory safety rules.</span></p></div>
         <div class="lesson-actions">
+          <p class="lesson-action-hint" id="lessonActionHint" role="status" aria-live="polite" hidden></p>
           <button class="primary-button" id="primaryAction" type="button"><span>Continue</span><i data-lucide="arrow-right"></i></button>
           <div class="secondary-actions"><button class="text-button" id="previousStep" type="button" disabled><i data-lucide="arrow-left"></i><span>Previous</span></button><button class="text-button" id="freeExplore" type="button"><i data-lucide="sparkles"></i><span>Explore freely</span></button></div>
         </div>
@@ -125,7 +126,7 @@ const query = (selector) => document.querySelector(selector);
 const elements = {
   scene: query('#scene'), sceneLoader: query('#sceneLoader'), brandSubtitle: query('#lessonBrandSubtitle'),
   stepEyebrow: query('#stepEyebrow'), stepTitle: query('#stepTitle'), stepDescription: query('#stepDescription'),
-  stepPrompt: query('#stepPrompt'), stepVideo: query('#stepVideo'), targetList: query('#targetList'), primaryAction: query('#primaryAction'),
+  stepPrompt: query('#stepPrompt'), stepVideo: query('#stepVideo'), targetList: query('#targetList'), lessonActionHint: query('#lessonActionHint'), primaryAction: query('#primaryAction'),
   previousStep: query('#previousStep'), freeExplore: query('#freeExplore'), anatomyList: query('#anatomyList'),
   selectedCard: query('#selectedCard'), partCount: query('#partCount'), foundCount: query('#foundCount'),
   progressRegion: query('.header-progress'), progressLabel: query('#progressLabel'), progressPercent: query('#progressPercent'), progressBar: query('#progressBar'),
@@ -338,16 +339,41 @@ function setMobilePane(pane) {
 let quizSaving = false;
 function updatePrimaryAction() {
   const definition = state.steps[state.step];
+  const hint = elements.lessonActionHint;
+  if (hint) {
+    hint.hidden = true;
+    hint.classList.remove('is-ready');
+    hint.textContent = '';
+  }
+  const hasTargets = ['targets', 'ordered-targets', 'action-target'].includes(definition.kind) && (definition.targets || []).length > 0;
   let disabled = ['targets', 'ordered-targets', 'action-target'].includes(definition.kind) && !targetComplete();
   if (definition.kind === 'quiz') {
     const answers = new FormData(elements.quiz);
-    disabled = state.questions.some((question) => !answers.get(question.id));
+    const answered = state.questions.filter((question) => Boolean(answers.get(question.id))).length;
+    const total = state.questions.length;
+    disabled = answered < total;
     if (portal.currentUser()?.role === 'program_head') {
       elements.primaryAction.disabled = true;
       elements.primaryAction.classList.remove('is-ready');
       elements.primaryAction.querySelector('span').textContent = 'Review preview — no result submitted';
       return;
     }
+    if (hint && total > 0) {
+      const remaining = total - answered;
+      hint.hidden = false;
+      hint.classList.toggle('is-ready', remaining === 0);
+      hint.textContent = remaining === 0
+        ? `All ${total} answers selected — ready to submit.`
+        : `Answered ${answered} of ${total} — choose the remaining ${remaining === 1 ? 'answer' : 'answers'} to submit.`;
+    }
+  } else if (hint && hasTargets) {
+    const targets = definition.targets || [];
+    const found = targets.filter((id) => state.discoveries[state.step].has(id)).length;
+    hint.hidden = false;
+    hint.classList.toggle('is-ready', found === targets.length);
+    hint.textContent = found === targets.length
+      ? `All ${targets.length} required structures reviewed — ready to continue.`
+      : `${found} of ${targets.length} required structures reviewed`;
   }
   elements.primaryAction.disabled = disabled || quizSaving;
   elements.primaryAction.classList.toggle('is-ready', !elements.primaryAction.disabled);
