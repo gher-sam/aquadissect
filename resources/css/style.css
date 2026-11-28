@@ -113,7 +113,7 @@ svg {
   position: relative;
   z-index: 20;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 420px) minmax(0, 1fr);
+  grid-template-columns: minmax(180px, 1fr) minmax(200px, 360px) auto;
   gap: 16px;
   align-items: center;
   min-height: var(--header-height);
@@ -287,12 +287,16 @@ svg {
 
 .panel-surface {
   overflow: hidden auto;
-  border: 1px solid rgb(0 44 131 / 12%);
-  border-radius: var(--radius-lg);
-  background: rgb(255 255 255 / 93%);
+  border: 1px solid var(--reef-border, #ccdde8);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 96%);
   box-shadow: var(--shadow-md);
   scrollbar-width: thin;
   scrollbar-color: #c9d9ea transparent;
+}
+
+.workspace-mobile-tabs {
+  display: none;
 }
 
 .lesson-panel,
@@ -384,8 +388,8 @@ h2 {
   grid-template-columns: 42px 1fr;
   gap: 12px;
   padding: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md) 22px var(--radius-md) 20px;
+  border: 1px solid var(--reef-border, #ccdde8);
+  border-radius: 14px;
   background: var(--color-surface-soft);
 }
 
@@ -521,8 +525,14 @@ h2 {
 }
 
 .lesson-actions {
+  position: sticky;
+  bottom: calc(-1 * clamp(20px, 2vw, 28px));
+  z-index: 4;
   margin-top: auto;
-  padding-top: 20px;
+  margin-inline: calc(-1 * clamp(20px, 2vw, 28px));
+  padding: 14px clamp(20px, 2vw, 28px) clamp(16px, 2vw, 22px);
+  border-top: 1px solid var(--reef-border, #ccdde8);
+  background: #ffffff;
 }
 
 .primary-button {
@@ -568,7 +578,7 @@ h2 {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: 28px 22px 28px 20px;
+  border-radius: 18px;
   background: var(--color-viewer);
   box-shadow: var(--shadow-lg);
 }
@@ -893,8 +903,8 @@ h2 {
 .selected-card {
   min-height: 186px;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 18px 24px 18px 22px;
+  border: 1px solid var(--reef-border, #ccdde8);
+  border-radius: 14px;
   background: var(--color-surface-soft);
 }
 
@@ -1069,10 +1079,10 @@ h2 {
 .quiz-question {
   min-width: 0;
   margin: 0;
-  padding: 13px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: #f5f9ff;
+  padding: 14px;
+  border: 1px solid var(--reef-border, #ccdde8);
+  border-radius: 14px;
+  background: #f6fafd;
 }
 
 .quiz-question legend {
@@ -1080,29 +1090,29 @@ h2 {
   align-items: flex-start;
   gap: 8px;
   padding: 0 3px;
-  color: #2f405c;
-  font-size: 11px;
+  color: var(--reef-navy, #12324a);
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .quiz-question legend span {
   display: grid;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
   color: white;
-  background: var(--color-primary);
+  background: var(--reef-blue, var(--color-primary));
   font-family: 'Figtree', system-ui, sans-serif;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .quiz-options {
   display: grid;
-  gap: 5px;
-  margin-top: 9px;
+  gap: 7px;
+  margin-top: 10px;
 }
 
 .quiz-options label {
@@ -1119,33 +1129,41 @@ h2 {
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 7px 10px 7px 34px;
-  border: 1px solid #eaf4ff;
+  padding: 9px 12px 9px 36px;
+  border: 1px solid #d4e3ed;
   border-radius: 10px;
-  color: var(--color-muted-text);
+  color: var(--reef-navy, #12324a);
   background: white;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.quiz-options span:hover {
+  border-color: var(--reef-blue, #155eef);
+  background: #f3f7ff;
 }
 
 .quiz-options span::before {
   position: absolute;
   left: 12px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #c9d9ea;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #9cb0c1;
   border-radius: 50%;
   content: '';
 }
 
 .quiz-options input:checked + span {
-  border-color: var(--color-primary);
-  color: var(--color-primary-deep);
-  background: #f5f9ff;
+  border-color: var(--reef-blue, #155eef);
+  color: #0e315b;
+  background: #edf4ff;
+  box-shadow: inset 0 0 0 1px var(--reef-blue, #155eef);
 }
 
 .quiz-options input:checked + span::before {
-  border: 4px solid var(--color-primary);
+  border: 4px solid var(--reef-blue, #155eef);
   background: white;
 }
 
@@ -1192,8 +1210,8 @@ dialog {
   max-height: 88vh;
   overflow: auto;
   padding: 32px;
-  border: 1px solid #c9d9ea;
-  border-radius: 24px 18px 24px 20px;
+  border: 1px solid var(--reef-border, #ccdde8);
+  border-radius: 18px;
   color: var(--color-foreground);
   background: #ffffff;
   box-shadow: 0 30px 80px rgb(13 20 66 / 35%);
@@ -1414,6 +1432,48 @@ dialog > p:not(.eyebrow) {
   .anatomy-panel {
     display: block;
   }
+
+  .workspace-mobile-tabs {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 15;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--reef-border, #ccdde8);
+    background: #ffffff;
+  }
+
+  .workspace-mobile-tabs button {
+    min-height: 44px;
+    padding: 6px 8px;
+    border: 1px solid var(--reef-border, #ccdde8);
+    border-radius: 10px;
+    background: #f6fafd;
+    color: var(--reef-navy, #12324a);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .workspace-mobile-tabs button[aria-pressed='true'] {
+    border-color: var(--reef-blue, #155eef);
+    background: var(--reef-blue, #155eef);
+    color: #ffffff;
+  }
+
+  .workspace[data-mobile-pane='viewer'] :is(.lesson-panel, .anatomy-panel),
+  .workspace[data-mobile-pane='lesson'] :is(.viewer-panel, .anatomy-panel),
+  .workspace[data-mobile-pane='anatomy'] :is(.viewer-panel, .lesson-panel) {
+    display: none;
+  }
+
+  .lesson-actions {
+    bottom: 0;
+    margin-inline: 0;
+    padding: 14px 0 4px;
+  }
 }
 
 @media (max-width: 560px) {
@@ -1426,17 +1486,25 @@ dialog > p:not(.eyebrow) {
   }
 
   .brand-mark {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
   }
 
+  .brand-lockup > span:last-child,
   .brand-lockup small,
-  .compact-label span {
+  .compact-label span,
+  .app-header [data-aq-motion-label] {
     display: none;
   }
 
+  .app-header .reef-motion-button {
+    width: 44px;
+    padding: 0;
+  }
+
   .header-actions {
-    gap: 2px;
+    gap: 4px;
+    flex-wrap: nowrap;
   }
 
   .compact-label {
@@ -1451,7 +1519,7 @@ dialog > p:not(.eyebrow) {
   .viewer-panel {
     height: 470px;
     min-height: 470px;
-    border-radius: 22px 18px 22px 16px;
+    border-radius: 16px;
   }
 
   .scene {
@@ -1538,7 +1606,7 @@ dialog > p:not(.eyebrow) {
   .lesson-panel,
   .anatomy-panel {
     padding: 20px;
-    border-radius: 20px 16px 20px 16px;
+    border-radius: 16px;
   }
 
   h1 {

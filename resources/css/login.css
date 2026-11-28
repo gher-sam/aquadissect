@@ -19,8 +19,8 @@
   align-self: start;
   max-width: none;
   padding: 28px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border: 1px solid var(--reef-border, #ccdde8);
+  border-radius: 16px;
   box-shadow: none;
 }
 
@@ -67,7 +67,7 @@
 .login-concept .auth-submit,
 .login-concept .portal-secondary.portal-full {
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 16px;
   box-shadow: none;
 }
@@ -118,8 +118,8 @@
   justify-content: flex-start;
   min-width: 0;
   padding: 28px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border: 1px solid var(--reef-border, #ccdde8);
+  border-radius: 16px;
   background: var(--color-surface-soft);
 }
 

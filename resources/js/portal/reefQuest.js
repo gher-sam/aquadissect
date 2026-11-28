@@ -22,6 +22,9 @@ export function mountReefQuest(root, { getState, openPackage, openSafety }) {
     node('badge-note').textContent = 'Choose a section and lesson to confirm your collection.';
     node('safety').textContent = node('lesson').textContent = node('practice').textContent = 'Choose a lesson';
     node('safety-icon').classList.remove('is-complete');
+    node('safety-icon').closest('li')?.classList.remove('is-step-done');
+    node('lesson-icon')?.classList.remove('is-complete');
+    node('lesson-icon')?.closest('li')?.classList.remove('is-step-done');
     node('practice-open').disabled = true; node('continue').disabled = true;
     node('continue').innerHTML = 'Choose your activity <i data-lucide="arrow-right" aria-hidden="true"></i>';
     root.querySelector('.reef-hero-art').hidden = true;
@@ -46,8 +49,10 @@ export function mountReefQuest(root, { getState, openPackage, openSafety }) {
       return;
     }
     const gate = section.prerequisiteStatus;
+    const safetyDone = Boolean(gate?.required && gate.satisfied && !gate.overridden);
     node('safety').textContent = !gate ? 'Check online' : !gate.required ? 'Not assigned' : gate.overridden ? 'Exception active' : gate.satisfied ? 'Completed' : 'Preparation required';
-    node('safety-icon').classList.toggle('is-complete', Boolean(gate?.required && gate.satisfied && !gate.overridden));
+    node('safety-icon').classList.toggle('is-complete', safetyDone);
+    node('safety-icon').closest('li')?.classList.toggle('is-step-done', safetyDone);
     node('lesson').textContent = context.ready ? 'Ready to explore' : 'Prerequisite pending';
     if (!context.ready) {
       node('practice').textContent = 'Prerequisite pending';
@@ -82,7 +87,10 @@ export function mountReefQuest(root, { getState, openPackage, openSafety }) {
     ]);
     if (!current() || generation !== version || !online()) return;
     const [practice, report] = results;
-    if (report.status === 'fulfilled' && report.value.summary) node('lesson').textContent = report.value.summary.completedItems > 0 ? 'Completed · review available' : 'Ready to explore';
+    const lessonDone = report.status === 'fulfilled' && Number(report.value.summary?.completedItems) > 0;
+    if (report.status === 'fulfilled' && report.value.summary) node('lesson').textContent = lessonDone ? 'Completed · review available' : 'Ready to explore';
+    node('lesson-icon')?.classList.toggle('is-complete', lessonDone);
+    node('lesson-icon')?.closest('li')?.classList.toggle('is-step-done', lessonDone);
     if (practice.status === 'fulfilled' && String(practice.value.classId) === String(section.id) && String(practice.value.packageId) === String(record.id) && practice.value.packageVersion === record.version && !practice.value.preview) {
       const summary = practice.value.summary;
       canPractice = summary.total > 0;

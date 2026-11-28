@@ -22,6 +22,17 @@ function notificationTable(items, inbox = false) {
 
 export function setupWorkspaceShell(portal, user) {
   setupNavigationGroups(portal, user?.role);
+  const accountButton = portal.querySelector('#workspaceAccountButton');
+  if (accountButton && user) {
+    const roles = { student: 'Student', instructor: 'Instructor', program_head: 'Program Head', admin: 'Admin' };
+    const name = String(user.firstName || user.name || 'Account').trim();
+    const roleLabel = roles[user.role] || '';
+    accountButton.innerHTML = roleLabel
+      ? `<span>${e(name)}</span><span class="workspace-account-role">${e(roleLabel)}</span>`
+      : e(name);
+    accountButton.setAttribute('aria-label', roleLabel ? `${name} (${roleLabel}) account menu` : `${name} account menu`);
+  }
+  const searchWrap = portal.querySelector('.workspace-search');
   const search = portal.querySelector('#workspaceSearch');
   const results = portal.querySelector('#workspaceSearchResults');
   const help = [
@@ -32,6 +43,7 @@ export function setupWorkspaceShell(portal, user) {
     .map(el => [el.textContent.trim(), el.dataset.portalPage]);
   search.addEventListener('input', () => {
     const query = search.value.trim().toLowerCase();
+    searchWrap?.classList.toggle('has-query', Boolean(search.value.length));
     results.hidden = !query;
     search.setAttribute('aria-expanded', String(Boolean(query)));
     if (!query) return;
@@ -40,7 +52,7 @@ export function setupWorkspaceShell(portal, user) {
     results.innerHTML = matches.map(([label, key, guide]) => `<a href="${e(window.AQUADISSECT_ROUTES[key])}${guide ? `?guide=${encodeURIComponent(guide)}` : ''}">${e(label)}</a>`).join('') || '<p>No matching pages or help topics.</p>';
   });
   const closeSearch = () => { results.hidden = true; search.setAttribute('aria-expanded', 'false'); };
-  portal.querySelector('.workspace-search').addEventListener('keydown', event => {
+  searchWrap.addEventListener('keydown', event => {
     const links = [...results.querySelectorAll('a')];
     if (event.key === 'Escape') { closeSearch(); search.focus(); }
     if (!results.hidden && ['ArrowDown','ArrowUp'].includes(event.key) && links.length) {
@@ -51,7 +63,23 @@ export function setupWorkspaceShell(portal, user) {
     }
     if (event.key === 'Enter' && event.target === search && !results.hidden && links.length) { event.preventDefault(); links[0].click(); }
   });
+  if (!document.documentElement.dataset.aqSearchShortcutBound) {
+    document.documentElement.dataset.aqSearchShortcutBound = '1';
+    document.addEventListener('keydown', event => {
+      const targetSearch = document.querySelector('#aquaPortal.is-authenticated #workspaceSearch');
+      if (!targetSearch || targetSearch.offsetParent === null) return;
+      const kShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
+      const slashShortcut = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
+      if (!kShortcut && !slashShortcut) return;
+      const active = document.activeElement;
+      if (slashShortcut && active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)) return;
+      event.preventDefault();
+      targetSearch.focus();
+      targetSearch.select();
+    });
+  }
   document.addEventListener('click', event => { if (!event.target.closest('.workspace-search')) closeSearch(); });
+  document.dispatchEvent(new CustomEvent('aquadissect-refresh-icons'));
   const badge = portal.querySelector('#notificationCount');
   let countRequest = 0;
   const refreshCount = async () => {

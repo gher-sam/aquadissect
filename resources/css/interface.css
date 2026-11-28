@@ -1,11 +1,11 @@
 /* Shared Attex study adaptation. Solid colors; learning media keep their own layout. */
 :root {
-  --ui-blue: #3e60d5;
-  --ui-blue-soft: #edf1ff;
-  --ui-ink: #343a40;
-  --ui-muted: #596579;
-  --ui-border: #e2e6ed;
-  --ui-radius: 5px;
+  --ui-blue: #155eef;
+  --ui-blue-soft: #edf4ff;
+  --ui-ink: #12324a;
+  --ui-muted: #425b6e;
+  --ui-border: #ccdde8;
+  --ui-radius: 12px;
   --ui-space: 16px;
   --ui-transition: 160ms ease;
 }
@@ -21,16 +21,16 @@
 .navigation-group-links[hidden] { display:none; }
 .navigation-chevron { transition:transform var(--ui-transition); }
 .navigation-group-toggle[aria-expanded=false] .navigation-chevron { transform:rotate(-90deg); }
-.is-authenticated .portal-nav button.is-active { background:#334778; border-left:3px solid #8aafff; padding-left:7px; }
+.is-authenticated .portal-nav button.is-active { background:#1e4260; border-left:3px solid #60a5fa; padding-left:7px; color:#fff; }
 .is-authenticated .portal-nav .navigation-group-toggle:hover { background:#ffffff08; }
 .is-desktop-collapsed .navigation-group-toggle { display:none!important; }
 .is-desktop-collapsed .navigation-group-links[hidden] { display:flex; }
 .dashboard-breadcrumb { white-space:nowrap; }
 .dashboard-breadcrumb strong::before { content:' / '; color:#8b94a1; margin-right:8px; font-weight:400; }
 #workspaceSearchResults { width:100%; }
-#workspaceSearchResults a:hover,#workspaceSearchResults a:focus-visible { background:var(--ui-blue-soft); color:#283d85; border-radius:4px; }
+#workspaceSearchResults a:hover,#workspaceSearchResults a:focus-visible { background:var(--ui-blue-soft); color:#123e9e; border-radius:8px; }
 #workspaceSearchResults p { padding:8px; margin:0; }
-#aquaPortal :where(button,a,input,select,textarea,summary):focus-visible { outline:3px solid #557de4; outline-offset:3px; }
+#aquaPortal :where(button,a,input,select,textarea,summary):focus-visible { outline:3px solid var(--reef-blue,#155eef); outline-offset:3px; }
 #aquaPortal :where(button,a,summary) { transition:background-color var(--ui-transition),border-color var(--ui-transition),color var(--ui-transition),box-shadow var(--ui-transition); }
 #aquaPortal :where(button):disabled,[aria-disabled=true] { cursor:not-allowed; opacity:.6; }
 .workspace-panel,.roster-data-panel { animation:ui-enter 180ms ease both; }

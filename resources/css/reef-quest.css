@@ -3,7 +3,7 @@
 body { background:var(--reef-bg); color:var(--reef-navy); }
 .is-authenticated .portal-header { background:var(--reef-navy); }
 .is-authenticated .portal-nav button { border-radius:10px; color:#c8dce9; }
-.is-authenticated .portal-nav button.is-active { background:#fff; color:var(--reef-navy); }
+.is-authenticated .portal-nav button.is-active { background:#fff; color:var(--reef-navy); border-left:0; padding-left:10px; }
 .is-authenticated .portal-nav button:hover { background:#254c67; }
 .is-authenticated .portal-nav button.is-active:hover { background:#e6f2ff; color:var(--reef-navy); }
 .is-authenticated .portal-nav-section { color:#bfd0de; }
@@ -11,15 +11,15 @@ body { background:var(--reef-bg); color:var(--reef-navy); }
 .portal-main,.portal-page,.app-shell { background:var(--reef-bg); }
 .dashboard-topbar,.app-header { background:#fff; color:var(--reef-navy); border-color:var(--reef-border); }
 .portal-page-title h1,.dashboard-hero h1 { color:var(--reef-navy); }
-.portal-primary,.primary-button,#workspaceTool button.portal-primary,.workspace-dialog button.portal-primary { background:var(--reef-blue); border-color:var(--reef-blue); color:#fff; border-radius:10px; box-shadow:0 3px 0 var(--color-primary-deep); }
+.portal-primary,.primary-button,#workspaceTool button.portal-primary,.workspace-dialog button.portal-primary { background:var(--reef-blue); border-color:var(--reef-blue); color:#fff; border-radius:10px; box-shadow:0 2px 0 var(--color-primary-deep); }
 .portal-primary:hover,.primary-button:hover,#workspaceTool button.portal-primary:hover { background:var(--color-primary-deep); border-color:var(--color-primary-deep); color:#fff; }
 .portal-secondary,.text-button,.scene-button,#workspaceTool button,.workspace-dialog button { border-radius:10px; }
 .portal-secondary:hover,.text-button:hover { border-color:var(--reef-blue); }
-.species-card,.class-card,.assignment-card,.package-import-card,.download-summary,.dashboard-card,.dashboard-stat-card,.workspace-panel,.status-card,.module-grid>article,.admin-table-card,.admin-operations-card,.learning-module-card,.access-card,.flow-grid>article,.panel-surface,.practice-dialog { border-radius:18px; border-color:var(--reef-border); }
+.species-card,.class-card,.assignment-card,.package-import-card,.download-summary,.dashboard-card,.dashboard-stat-card,.workspace-panel,.status-card,.module-grid>article,.admin-table-card,.admin-operations-card,.learning-module-card,.access-card,.flow-grid>article,.panel-surface,.practice-dialog { border-radius:14px; border-color:var(--reef-border); }
 .metric-card { border-radius:14px; border-color:var(--reef-border); border-top:3px solid var(--reef-blue); }
 .metric-card:nth-child(2) { border-top-color:var(--reef-teal); }
 .metric-card:nth-child(3) { border-top-color:var(--reef-violet); }
-.metric-card:nth-child(4) { border-top-color:var(--reef-coral); }
+.metric-card:nth-child(4) { border-top-color:#0284c7; }
 .status-badge.is-online,.prerequisite-complete { background:#e2f5ef; color:#115d51; }
 .portal-field input,.portal-field select,.portal-input,.portal-select,#workspaceTool input,#workspaceTool select { border-radius:9px; border-color:#9cb0c1; }
 .portal-page .motion-feature { background:var(--reef-blue); border-radius:18px; color:#fff; }
@@ -53,7 +53,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 .reef-context-label select { width:100%; min-height:44px; border:1px solid #9cb0c1; border-radius:9px; padding:9px 12px; color:var(--reef-navy); background:#fff; font:inherit; font-size:14px; }
 .reef-trail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; padding:0; margin:0; list-style:none; }
 .reef-trail li { position:relative; display:grid; align-content:start; gap:6px; min-width:0; }
-.reef-trail li:not(:last-child)::after { content:""; position:absolute; top:18px; left:50px; right:0; height:3px; background:#d4e3ed; }
+.reef-trail li:not(:last-child)::after { content:""; position:absolute; top:18px; left:50px; right:0; height:3px; background:#d4e3ed; border-radius:99px; }
+.reef-trail li.is-step-done:not(:last-child)::after { background:var(--reef-teal); }
 .reef-step { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; color:var(--reef-blue); background:#e8f0ff; }
 .reef-step.is-complete { background:var(--reef-teal); color:#fff; }
 .reef-step-gold { background:var(--reef-gold); color:var(--reef-navy); }
@@ -62,9 +63,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 .reef-trail small { font-size:12px; color:var(--reef-muted); line-height:1.6; }
 .reef-context-status { color:var(--reef-muted); font-size:12px; line-height:1.65; margin-top:15px !important; }
 .reef-home-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
-.reef-practice-card { padding:22px; background:#fff0ea; border:1px solid #f2ddd5; border-radius:18px; }
+.reef-practice-card { padding:22px; background:#edf8f6; border:1px solid #bce2db; border-radius:16px; }
 .reef-practice-card .reef-card-heading { justify-content:flex-start; }
-.reef-feature-icon { display:grid; place-items:center; width:40px; height:40px; flex-shrink:0; border-radius:12px; background:var(--reef-coral); color:#fff; }
+.reef-feature-icon { display:grid; place-items:center; width:40px; height:40px; flex-shrink:0; border-radius:12px; background:var(--reef-teal); color:#fff; }
 .reef-feature-icon svg { width:22px; height:22px; }
 .reef-practice-card p { color:var(--reef-muted); font-size:14px; line-height:1.65; }
 .reef-reward-summary { display:flex; flex-wrap:wrap; gap:15px 30px; margin:20px 0; }

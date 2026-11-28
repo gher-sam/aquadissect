@@ -9,7 +9,7 @@ import '@fontsource/figtree/latin-800.css';
 import {
   Calendar, Bell, ChartNoAxesCombined, ArrowLeft, ArrowRight, Badge, BadgeCheck, BookOpen, Check, ChevronRight, Circle, CircleDashed, CircleHelp, ClipboardList,
   Download, Eye, Fish, Focus, GraduationCap, Info, KeyRound, Layers3, LayoutDashboard, LockKeyhole, LogOut, Mail,
-  Archive, Maximize2, Menu, PackageOpen, Pause, Play, RotateCcw, ScanSearch, School, ShieldCheck, Sparkles, User, Puzzle, Shell, SearchCheck, Network, Award, ArrowUpRight,
+  Archive, Maximize2, Menu, PackageOpen, Pause, Play, RotateCcw, ScanSearch, School, Search, ShieldCheck, Sparkles, User, Puzzle, Shell, SearchCheck, Network, Award, ArrowUpRight,
   Users, UsersRound, Waves, X, createIcons,
 } from 'lucide';
 import { createObservationNotebook } from './observationNotebook.js';
@@ -60,7 +60,12 @@ app.innerHTML = `
         <button class="text-button compact-label" id="sourcesButton" type="button" aria-label="Open references"><i data-lucide="book-open"></i><span>References</span></button>
       </div>
     </header>
-    <main class="workspace" id="lesson-content" tabindex="-1">
+    <nav class="workspace-mobile-tabs" id="workspaceMobileTabs" aria-label="Lesson workspace views">
+      <button type="button" data-mobile-pane="viewer" aria-pressed="true">Specimen</button>
+      <button type="button" data-mobile-pane="lesson" aria-pressed="false">Task &amp; steps</button>
+      <button type="button" data-mobile-pane="anatomy" aria-pressed="false">Anatomy</button>
+    </nav>
+    <main class="workspace" id="lesson-content" data-mobile-pane="viewer" tabindex="-1">
       <aside class="lesson-panel panel-surface" aria-labelledby="stepTitle">
         <div class="lesson-panel__top"><span class="eyebrow" id="stepEyebrow">Orientation</span><span class="duration" id="lessonDuration"></span></div>
         <h1 id="stepTitle" tabindex="-1">Select a species</h1><p class="lesson-description" id="stepDescription"></p>
@@ -111,7 +116,7 @@ app.innerHTML = `
     <dialog class="completion-dialog" id="completionDialog" aria-labelledby="completionTitle"><span class="completion-mark" aria-hidden="true"><i data-lucide="badge-check"></i></span><p class="eyebrow">Formative activity complete</p><h2 id="completionTitle">Observation recorded</h2><p id="completionCopy"></p><div class="score-card"><span>Your score</span><strong id="scoreValue">0 / 0</strong></div><div class="completion-actions"><button class="primary-button" id="reviewLesson" type="button"><i data-lucide="rotate-ccw"></i><span>Review lesson</span></button><button class="text-button" id="completionDashboard" type="button">Return to dashboard</button><button class="text-button" data-close-dialog="completionDialog" type="button">Keep exploring</button></div></dialog>
   </div>`;
 
-const icons = { Archive, Calendar, Bell, ChartNoAxesCombined, ArrowLeft, ArrowRight, Badge, BadgeCheck, BookOpen, Check, ChevronRight, Circle, CircleDashed, CircleHelp, ClipboardList, Download, Eye, Fish, Focus, GraduationCap, Info, KeyRound, Layers3, LayoutDashboard, LockKeyhole, LogOut, Mail, Maximize2, Menu, PackageOpen, Pause, Play, RotateCcw, ScanSearch, School, ShieldCheck, Sparkles, User, Users, UsersRound, Waves, X };
+const icons = { Archive, Calendar, Bell, ChartNoAxesCombined, ArrowLeft, ArrowRight, Badge, BadgeCheck, BookOpen, Check, ChevronRight, Circle, CircleDashed, CircleHelp, ClipboardList, Download, Eye, Fish, Focus, GraduationCap, Info, KeyRound, Layers3, LayoutDashboard, LockKeyhole, LogOut, Mail, Maximize2, Menu, PackageOpen, Pause, Play, RotateCcw, ScanSearch, School, Search, ShieldCheck, Sparkles, User, Users, UsersRound, Waves, X };
 const refreshIcons = () => createIcons({ icons, attrs: { 'stroke-width': 1.8, 'aria-hidden': 'true' } });
 Object.assign(icons, { Puzzle, Shell, SearchCheck, Network, Award, ArrowUpRight });
 setupMotionControls();
@@ -321,6 +326,15 @@ function renderQuiz() {
   elements.quiz.innerHTML = isQuiz ? state.questions.map((question, index) => `<fieldset class="quiz-question"><legend><span>${index + 1}</span> ${escapeHtml(question.question)}</legend><div class="quiz-options">${question.options.map((option) => `<label><input type="radio" name="${escapeHtml(question.id)}" value="${escapeHtml(option)}"><span>${escapeHtml(option)}</span></label>`).join('')}</div></fieldset>`).join('') : '';
 }
 
+function setMobilePane(pane) {
+  const workspace = query('#lesson-content');
+  if (!workspace || !['viewer', 'lesson', 'anatomy'].includes(pane)) return;
+  workspace.dataset.mobilePane = pane;
+  query('#workspaceMobileTabs')?.querySelectorAll('button[data-mobile-pane]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.mobilePane === pane));
+  });
+}
+
 let quizSaving = false;
 function updatePrimaryAction() {
   const definition = state.steps[state.step];
@@ -330,11 +344,13 @@ function updatePrimaryAction() {
     disabled = state.questions.some((question) => !answers.get(question.id));
     if (portal.currentUser()?.role === 'program_head') {
       elements.primaryAction.disabled = true;
+      elements.primaryAction.classList.remove('is-ready');
       elements.primaryAction.querySelector('span').textContent = 'Review preview — no result submitted';
       return;
     }
   }
   elements.primaryAction.disabled = disabled || quizSaving;
+  elements.primaryAction.classList.toggle('is-ready', !elements.primaryAction.disabled);
   elements.primaryAction.querySelector('span').textContent = quizSaving ? 'Saving answers…' : presentedStep().action;
 }
 
@@ -430,6 +446,8 @@ function renderStep(direction = 0) {
   state.model?.setHighlighted(definition.targets || []);
   renderTargets();
   renderQuiz();
+  if (definition.kind === 'quiz' && window.matchMedia?.('(max-width: 820px)').matches) setMobilePane('lesson');
+  else if (direction === 0 && window.matchMedia?.('(max-width: 820px)').matches) setMobilePane('viewer');
   renderAnatomyList();
   updatePrimaryAction();
   refreshIcons();
@@ -540,6 +558,11 @@ query('#reviewLesson').addEventListener('click', async () => {
   renderStep();
 });
 query('#completionDashboard').addEventListener('click', () => { query('#completionDialog').close(); portal.openDashboard(); });
+query('#workspaceMobileTabs')?.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-mobile-pane]');
+  if (!button) return;
+  setMobilePane(button.dataset.mobilePane);
+});
 query('#portalReturnButton').addEventListener('click', () => portal.openDashboard());
 
 portal = setupAquaPortal({
