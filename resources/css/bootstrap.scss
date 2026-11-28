@@ -1,11 +1,11 @@
 // Bootstrap components share AquaDissect's palette and typography. Keep the
 // existing document reset and anatomy styles; do not import Bootstrap Reboot.
 @import 'bootstrap/scss/functions';
-$primary: #3e60d5;
+$primary: #155eef;
 $font-family-sans-serif: 'Figtree', system-ui, sans-serif;
-$body-color: #343a40;
-$body-bg: #f2f2f7;
-$border-radius: .3125rem;
+$body-color: #12324a;
+$body-bg: #f1f8fc;
+$border-radius: .625rem;
 $enable-dark-mode: false;
 @import 'bootstrap/scss/variables';
 @import 'bootstrap/scss/variables-dark';
@@ -16,15 +16,8 @@ $enable-dark-mode: false;
 // Existing unlayered application rules take precedence during migration.
 @layer bootstrap {
   @import 'bootstrap/scss/root';
-  @import 'bootstrap/scss/containers';
-  @import 'bootstrap/scss/grid';
-  @import 'bootstrap/scss/forms';
   @import 'bootstrap/scss/buttons';
-  @import 'bootstrap/scss/tables';
   @import 'bootstrap/scss/dropdown';
-  @import 'bootstrap/scss/breadcrumb';
-  @import 'bootstrap/scss/pagination';
-  @import 'bootstrap/scss/spinners';
   @import 'bootstrap/scss/helpers/visually-hidden';
   @import 'bootstrap/scss/utilities/api';
 }

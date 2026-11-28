@@ -1,3 +1,4 @@
+import '../../css/bulk-roster.css';
 import { request } from './api.js';
 import { escapeHtml as e } from './format.js';
 

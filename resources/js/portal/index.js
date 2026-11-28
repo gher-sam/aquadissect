@@ -1,12 +1,7 @@
 import { mountAssessmentPanel } from './fishEnhancements.js';
-import { setupGuidedClipEditor } from './guidedClipEditor.js';
-import '../../css/guided-clips.css';
-import { setupBulkRoster } from './bulkRoster.js';
-import { mountRecordManagement } from './adminRecords.js';
 import { setupStudentPasswordActions } from './studentPasswords.js';
 import { offlineContextKey, pendingSignOutKey, signOutPending, beginLocalSignOut, confirmServerSignOut, clearLearnerContext, prepareSessionContext, canReachSession } from './sessionAccess.js';
 import { setupStudentEmailFlow, setupStudentCodeBatch } from './studentSetup.js';
-import '../../css/bulk-roster.css';
 import '../../css/student-readiness.css';
 import { setupFishCarousels } from './fishAngles.js';
 import { focusedSpecies, focusedClasses } from './speciesFocus.js';
@@ -30,7 +25,23 @@ import { connectOfflineMedia, lockOfflineMedia, offlineCapability, preparedEntri
 import { closeStudentMedia } from '../studentMedia.js';
 
 const bootstrap = window.AQUADISSECT_BOOTSTRAP || {};
-setupGuidedClipEditor();
+if (typeof document !== 'undefined' && !document.documentElement.dataset.aqClipEditorBound) {
+  document.documentElement.dataset.aqClipEditorBound = '1';
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-manage-clips]');
+    if (!button) return;
+    button.disabled = true;
+    void import('./guidedClipEditor.js')
+      .then(({ openGuidedClipEditor }) => openGuidedClipEditor(button.dataset.manageClips))
+      .catch((error) => {
+        const p = document.createElement('p');
+        p.setAttribute('role', 'alert');
+        p.textContent = error.message;
+        button.parentElement.append(p);
+      })
+      .finally(() => { button.disabled = false; });
+  });
+}
 prepareSessionContext(bootstrap);
 const visibleSpecies = window.AQUADISSECT_VISIBLE_SPECIES || ['rabbitfish'];
 const focusSpecies = records => focusedSpecies(records, visibleSpecies);
@@ -393,7 +404,12 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
 
   function renderPage(name = state.currentPage) {
     if (!portal.querySelector(`[data-portal-panel="${name}"]`)) return;
-    if (name === 'records') mountRecordManagement(portal.querySelector('#recordManagement'), refreshData);
+    if (name === 'records') {
+      const target = portal.querySelector('#recordManagement');
+      void import('./adminRecords.js').then(({ mountRecordManagement }) => {
+        if (state.currentPage === 'records' && target?.isConnected) mountRecordManagement(target, refreshData);
+      });
+    }
     if (name === 'home') {
       const user = state.currentUser;
       if (!user) return;
@@ -435,9 +451,13 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
       elements.roster.innerHTML = adminRosterView(state.adminRoster, state.rosterPreview, state.activationCodes, state.rosterError, appUrl('/admin/email-delivery'));
       setupAdminRosterTables(elements.roster, state.adminRoster);
       setupStudentCodeBatch(elements.roster, state.adminRoster?.classes || [], confirmPortalAction);
-      setupBulkRoster(elements.roster, state.adminRoster?.classes || [], state.currentUser?.id, async result => {
-        state.activationCodes = result.activationCodes || [];
-        await refreshRoster();
+      void import('./bulkRoster.js').then(({ setupBulkRoster }) => {
+        if (state.currentPage === 'roster' && elements.roster?.isConnected) {
+          setupBulkRoster(elements.roster, state.adminRoster?.classes || [], state.currentUser?.id, async result => {
+            state.activationCodes = result.activationCodes || [];
+            await refreshRoster();
+          });
+        }
       });
     }
     if (name === 'assignments') {

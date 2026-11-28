@@ -1,3 +1,4 @@
+import '../../css/guided-clips.css';
 import { request } from './api.js';
 import { escapeHtml as e } from './format.js';
 import { signOutPending, pendingSignOutKey } from './sessionAccess.js';
@@ -7,7 +8,7 @@ import { editableClipSteps, moveClipStep, facultyWordingPrompt, acceptFacultySug
 let initialized = false;
 const mib = bytes => `${(bytes / 1048576).toFixed(1)} MiB`;
 
-async function openEditor(packageId) {
+export async function openGuidedClipEditor(packageId) {
   const base = `/api/staff/species-packages/${packageId}/clip-drafts`;
   let state = await request(base, { method: 'POST' });
   if (signOutPending()) return;
@@ -142,5 +143,5 @@ async function openEditor(packageId) {
 
 export function setupGuidedClipEditor() {
   if(initialized)return;initialized=true;
-  document.addEventListener('click',event=>{const button=event.target.closest('[data-manage-clips]');if(!button)return;button.disabled=true;void openEditor(button.dataset.manageClips).catch(error=>{const p=document.createElement('p');p.setAttribute('role','alert');p.textContent=error.message;button.parentElement.append(p);}).finally(()=>{button.disabled=false;});});
+  document.addEventListener('click',event=>{const button=event.target.closest('[data-manage-clips]');if(!button)return;button.disabled=true;void openGuidedClipEditor(button.dataset.manageClips).catch(error=>{const p=document.createElement('p');p.setAttribute('role','alert');p.textContent=error.message;button.parentElement.append(p);}).finally(()=>{button.disabled=false;});});
 }
