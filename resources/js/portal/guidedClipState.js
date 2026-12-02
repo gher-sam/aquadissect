@@ -1,15 +1,41 @@
+import { createUuid } from '../uuid.js';
+
 export function editableClipSteps(steps) {
   return steps.map(({ id, title, description, prompt, action, videoAsset }) => ({ id, title, description, prompt, action, videoAsset: videoAsset || null }));
 }
 
 export function moveClipStep(steps, id, direction) {
   const index = steps.findIndex(step => step.id === id);
-  if (index < 0 || !steps[index].clipOnly || ![-1, 1].includes(direction)) return steps;
+  if (index < 0 || !(steps[index].clipOnly || steps[index].readingOnly) || ![-1, 1].includes(direction)) return steps;
   const target = index + direction;
   if (target < 0 || target >= steps.length || steps[target].terminal) return steps;
   const moved = [...steps];
   [moved[index], moved[target]] = [moved[target], moved[index]];
   return moved;
+}
+
+export function addReviewedReadingSteps(steps, reviewed, makeUuid = createUuid) {
+  if (!Array.isArray(reviewed) || reviewed.length < 1 || reviewed.length > 6) {
+    throw new Error('Choose one to six reading steps.');
+  }
+  if (steps.length + reviewed.length > 150) {
+    throw new Error('A lesson can contain up to 150 steps. Choose fewer steps or remove an optional step first.');
+  }
+  const additions = reviewed.map(suggestion => {
+    const reading = {};
+    for (const [field, limit] of Object.entries({ title: 200, description: 5000, prompt: 2000 })) {
+      const value = suggestion?.[field];
+      if (typeof value !== 'string' || !value.trim() || value.trim().length > limit) {
+        throw new Error('Enter a title, instructions and a learner task within the field limits for each selected step.');
+      }
+      reading[field] = value.trim();
+    }
+    return { ...reading, id: 'r-' + makeUuid().replaceAll('-', ''), action: 'Continue',
+      readingOnly: true, clipOnly: false, videoAsset: null };
+  });
+  const terminal = steps.findIndex(step => step.terminal);
+  const index = terminal < 0 ? steps.length : terminal;
+  return [...steps.slice(0, index), ...additions, ...steps.slice(index)];
 }
 
 export function facultyWordingPrompt(step) {

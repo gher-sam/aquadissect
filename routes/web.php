@@ -131,6 +131,7 @@ Route::prefix('api')->group(function (): void {
         Route::middleware('role:instructor,admin')->prefix('staff')->group(function (): void {
             Route::prefix('species-packages/{package}/clip-drafts')->group(function (): void {
                 Route::post('/', [GuidedClipController::class, 'create'])->middleware('throttle:20,1');
+                Route::post('/ai-suggestions', [GuidedClipController::class, 'suggest'])->middleware('throttle:5,1,lesson-ai');
                 Route::get('/{draft}', [GuidedClipController::class, 'show']);
                 Route::patch('/{draft}', [GuidedClipController::class, 'update'])->middleware('throttle:60,1');
                 Route::post('/{draft}/assets', [GuidedClipController::class, 'upload'])->middleware('throttle:10,1');

@@ -3,7 +3,8 @@ import { request } from './api.js';
 import { escapeHtml as e } from './format.js';
 import { signOutPending, pendingSignOutKey } from './sessionAccess.js';
 import { createUuid } from '../uuid.js';
-import { editableClipSteps, moveClipStep, facultyWordingPrompt, acceptFacultySuggestion } from './guidedClipState.js';
+import { editableClipSteps, moveClipStep, facultyWordingPrompt, acceptFacultySuggestion, addReviewedReadingSteps } from './guidedClipState.js';
+import { openGuidedLessonAiDialog } from './guidedLessonAiDialog.js';
 
 let initialized = false;
 const mib = bytes => `${(bytes / 1048576).toFixed(1)} MiB`;
@@ -12,11 +13,12 @@ export async function openGuidedClipEditor(packageId) {
   const base = `/api/staff/species-packages/${packageId}/clip-drafts`;
   let state = await request(base, { method: 'POST' });
   if (signOutPending()) return;
+  const aiDraftingAvailable = state.aiDraftingAvailable === true;
   const endpoint = `${base}/${state.draftId}`;
   const d = document.createElement('dialog');
   d.className = 'guided-clip-editor';
   d.setAttribute('aria-labelledby', 'guidedClipTitle');
-  d.innerHTML = `<header><h2 id="guidedClipTitle">Manage Rabbitfish guided clips</h2><button type="button" data-close>Close</button></header><p>Faculty write the steps and check the continuity. Saving creates a new draft lesson version for independent faculty review.</p><p data-state></p><p role="status" aria-live="polite" data-message></p><div data-content></div>`;
+  d.innerHTML = `<header><h2 id="guidedClipTitle">Edit Rabbitfish guided lesson</h2><button type="button" data-close>Close</button></header><p>Write instructions and arrange steps for a new lesson version, then send the saved draft for independent faculty review.</p><p data-state></p><p role="status" aria-live="polite" data-message></p><div data-content></div>`;
   document.body.append(d);
   let changed = false, busy = false, saved = false, savedVersion = '';
   const status = text => { if (d.isConnected) d.querySelector('[data-message]').textContent = text; };
@@ -71,15 +73,44 @@ export async function openGuidedClipEditor(packageId) {
       host.innerHTML = `<p><strong>Draft ${savedVersion ? `v${e(savedVersion)} ` : 'version '}saved.</strong> Review, publication and section assignment remain separate.</p><button type="button" data-refresh>Open saved draft in Species content</button>`;
       return;
     }
-    host.innerHTML = `<div class="clip-editor-actions"><button type="button" data-add>Add clip step</button><button type="button" data-save>Save working draft</button><button type="button" data-preview>Preview sequence</button></div>
+    host.innerHTML = `<div class="clip-editor-actions"><button type="button" data-add>Add clip step</button>${aiDraftingAvailable ? '<button type="button" data-ai-draft>Draft with AI</button>' : ''}<button type="button" data-save>Save working draft</button><button type="button" data-preview>Preview sequence</button></div>
+      ${aiDraftingAvailable ? '' : '<p>AI drafting is unavailable. You can write and edit lesson steps here.</p>'}
       <p>Save the working draft before leaving. Uploads and step edits remain private for 24 hours. Clips accept MP4/WebM up to 80 MiB and 10 seconds. Playback copies are silent and sized for browser viewing.</p>
-      <ol class="clip-step-list">${state.steps.map((s,i) => `<li><details data-step="${e(s.id)}" ${open.has(s.id) ? 'open' : ''}><summary><strong>${i+1}. ${e(s.title)}</strong><span>${s.clipOnly ? 'Clip step' : 'Required activity'}${s.videoAsset ? ' · Clip attached' : ''}</span></summary>
+      <ol class="clip-step-list">${state.steps.map((s,i) => stepMarkup(s, i, open.has(s.id))).join('')}</ol>
+      <section class="clip-version-save"><h3>Save as a new lesson version</h3><form data-commit><label>New version<input name="version" placeholder="For example: 1.3.1" maxlength="40" required></label><button type="submit">Save new draft version</button></form><button type="button" data-cancel-draft>Cancel and remove this working draft</button></section>`;
+  }
+  function stepMarkup(s, i, open = false) {
+    const type = s.readingOnly ? 'AI-assisted reading step' : s.clipOnly ? 'Clip step' : 'Required activity';
+    return `<li><details data-step="${e(s.id)}" ${open ? 'open' : ''}><summary><strong>${i+1}. ${e(s.title)}</strong><span>${type}${s.videoAsset ? ' · Clip attached' : ''}</span></summary>
         <div class="clip-step-fields"><label>Step title<input data-field="title" value="${e(s.title)}" maxlength="200" required></label><label>Faculty instructions<textarea data-field="description" rows="4" maxlength="5000" required>${e(s.description)}</textarea></label><label>Learner task<textarea data-field="prompt" rows="2" maxlength="2000" required>${e(s.prompt)}</textarea></label><label>Next action label<input data-field="action" value="${e(s.action)}" maxlength="100" required></label></div>
-        <div class="clip-editor-actions">${s.clipOnly ? `<button type="button" data-move="-1" ${i===0?'disabled':''}>Move up</button><button type="button" data-move="1" ${i===state.steps.length-1 || state.steps[i+1]?.terminal?'disabled':''}>Move down</button><button type="button" data-remove>Remove clip step from draft</button>` : ''}${s.videoAsset && state.assets[s.videoAsset] ? '<button type="button" data-preview-step>Preview clip</button>' : ''}<button type="button" data-wording>Clarify wording</button></div>
+        <div class="clip-editor-actions">${s.clipOnly || s.readingOnly ? `<button type="button" data-move="-1" ${i===0?'disabled':''}>Move up</button><button type="button" data-move="1" ${i===state.steps.length-1 || state.steps[i+1]?.terminal?'disabled':''}>Move down</button><button type="button" data-remove>Remove ${s.readingOnly ? 'reading' : 'clip'} step from draft</button>` : ''}${s.videoAsset && state.assets[s.videoAsset] ? '<button type="button" data-preview-step>Preview clip</button>' : ''}<button type="button" data-wording>Clarify wording</button></div>
+        ${s.readingOnly ? '' : `
         ${s.videoAsset && state.assets[s.videoAsset] ? `<video controls playsinline preload="none" aria-label="${e(s.title)}" src="${e(state.assets[s.videoAsset].url)}"></video><p>${e(state.assets[s.videoAsset].caption || '')}${state.assets[s.videoAsset].aiGenerated ? ' AI-generated educational media.' : ''} Faculty review required for this new version.</p>` : '<p>No clip attached.</p>'}
         <details class="clip-upload"><summary>${s.videoAsset ? 'Replace clip' : 'Upload clip'}</summary><form data-upload><label>MP4 or WebM<input name="asset" type="file" accept="video/mp4,video/webm" required></label><label>Caption for students<textarea name="caption" maxlength="1000" required></textarea></label><label>Source<input name="source" maxlength="500" required></label><label>Usage licence<input name="licence" maxlength="300" required></label><label>Was this video generated with AI?<select name="aiGenerated" required><option value="">Choose</option><option value="1">Yes</option><option value="0">No</option></select></label><button type="submit">Check and attach clip</button></form></details>
-        </details></li>`).join('')}</ol>
-      <section class="clip-version-save"><h3>Save as a new lesson version</h3><form data-commit><label>New version<input name="version" placeholder="For example: 1.3.1" maxlength="40" required></label><button type="submit">Save new draft version</button></form><button type="button" data-cancel-draft>Cancel and remove this working draft</button></section>`;
+        `}
+        </details></li>`;
+  }
+  function addReviewed(reviewed) {
+    const previous = state.steps;
+    state.steps = addReviewedReadingSteps(previous, reviewed);
+    const list = d.querySelector('.clip-step-list');
+    const terminal = previous.find(step => step.terminal);
+    const anchor = terminal && list.querySelector(`[data-step="${terminal.id}"]`).closest('li');
+    const added = state.steps.filter(step => !previous.includes(step));
+    added.forEach(step => {
+      const markup = stepMarkup(step, state.steps.indexOf(step));
+      if (anchor) anchor.insertAdjacentHTML('beforebegin', markup);
+      else list.insertAdjacentHTML('beforeend', markup);
+    });
+    for (const [index, row] of [...list.children].entries()) {
+      const step = state.steps[index];
+      row.querySelector('summary strong').textContent = `${index + 1}. ${step.title}`;
+      const moveDown = row.querySelector('[data-move="1"]');
+      if (moveDown) moveDown.disabled = index === state.steps.length - 1 || Boolean(state.steps[index + 1]?.terminal);
+    }
+    changed = true;
+    status(`${added.length} reading ${added.length === 1 ? 'step added' : 'steps added'}. Save the working draft to keep your changes.`);
+    return list.querySelector(`[data-step="${added[0].id}"] summary`);
   }
   d.addEventListener('input', event => {
     const field = event.target.dataset.field;
@@ -105,6 +136,9 @@ export async function openGuidedClipEditor(packageId) {
       window.location.assign(target.href);
     }
     if (b.hasAttribute('data-save')) void run(async () => {});
+    if (b.hasAttribute('data-ai-draft') && aiDraftingAvailable) {
+      openGuidedLessonAiDialog(d, `${base}/ai-suggestions`, addReviewed);
+    }
     if (b.hasAttribute('data-add')) void run(async () => {
       const next = { id: `n-${createUuid().replaceAll('-','')}`, title: 'New guided clip', description: 'Faculty instructions to be completed.', prompt: 'Watch the clip, then continue.', action: 'Continue', videoAsset: null, clipOnly: true };
       const terminal = state.steps.findIndex(s => s.terminal);

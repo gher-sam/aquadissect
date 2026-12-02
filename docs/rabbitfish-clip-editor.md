@@ -44,8 +44,38 @@ Copy manually when the browser's clipboard API is unavailable on a classroom
 HTTP installation. Paste the suggestion alongside the original instructions and
 choose **Accept reviewed wording** only after comparison. This changes the local
 editor text; save the working draft to retain it. **Keep current wording** leaves
-the instructions unchanged. AquaDissect makes no external AI request and stores
-no AI-provider key. Media AI disclosures remain independent of wording help.
+the instructions unchanged. This copy-and-paste helper works without an API key.
+
+## Draft reading steps with AI
+
+1. On the instructor dashboard, open **Guided lessons** and select **Create guided
+   lesson**. The same editor is available in **Species content**.
+2. Select **Draft with AI**. Enter the learning objective and the
+   teaching notes that students should read. Select **Generate suggestions** to
+   send these two fields to OpenAI. Use course material only. The application
+   does not attach student records, media or the source lesson to the request.
+3. Compare the suggested titles, instructions and learner tasks with your notes.
+   Edit any wording and select **Include this step** for each step you want.
+   Choose **Add selected steps**. Leaving the suggestions window before this
+   action discards the suggestions.
+4. The readings appear before the final knowledge check. You can move, edit or
+   remove them. Use **Save working draft** to keep your changes. A reading can
+   be saved without a video. Its AI-assisted label follows it into the new
+   lesson version, including after the wording is edited.
+5. Preview the sequence and save a new draft version. Submit it for independent
+   faculty review through **Species content**. An administrator publishes the
+   reviewed version before it can be assigned to students.
+
+If AI is unavailable, continue editing the existing lesson and clips manually.
+Old lesson versions and their class assignments stay accessible under the usual
+access rules.
+
+To enable drafting, set `LESSON_AI_OPENAI_API_KEY` in the server's private
+environment and refresh Laravel's configuration cache if it is in use. The
+default `LESSON_AI_OPENAI_MODEL` is `gpt-4.1-mini`. A replacement model
+must support the Responses API and structured JSON output. Leave the key empty
+to use manual authoring only. Test the connection with a short sample objective
+and teaching notes before making the feature available to instructors.
 
 ## Storage, limits and operator setup
 
@@ -76,6 +106,18 @@ no AI-provider key. Media AI disclosures remain independent of wording help.
   and limits remain in force.
 
 ## Engineering checks
+
+On December 2, 2026, isolated Chromium checks at 1366 × 768 and 390 × 844
+covered manual authoring without an AI key, recovery from a failed generation,
+editing and selecting a suggestion, preservation of existing edits, preview and
+saving. The checks used synthetic course notes and simulated provider responses.
+They did not exercise a live OpenAI account or record faculty acceptance.
+
+The production build succeeded. The isolated suite passed 238 PHP tests with
+one skipped and all 133 JavaScript tests. The release stopped before staging
+because Windows denied Git Bash access when starting the deployment recovery
+test. The checkout also could not resolve GitHub's hostname. Production
+deployment and live provider connectivity remain unverified.
 
 Synthetic PHP tests cover 72 clips, original record/file preservation, owner and
 role restrictions, core-step order, invalid references, stale revisions, repeat

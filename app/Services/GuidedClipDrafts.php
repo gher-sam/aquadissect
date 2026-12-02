@@ -13,6 +13,8 @@ use ZipArchive;
 
 class GuidedClipDrafts
 {
+    private const AI_READING_AUTHORSHIP = 'ai_assisted_author_accepted';
+
     public function __construct(private SpeciesPackageContent $content, private SpeciesPackageLifecycle $lifecycle, private SpeciesPackageImporter $importer) {}
 
     private function root(): string
@@ -23,7 +25,7 @@ class GuidedClipDrafts
         return $root;
     }
 
-    private function authorize(SpeciesPackage $package, User $actor): void
+    public function authorize(SpeciesPackage $package, User $actor): void
     {
         abort_unless(in_array($actor->role, ['admin', 'instructor'], true) && $actor->status === 'active', 403);
         abort_unless($package->species->slug === 'rabbitfish' && in_array($package->status, ['draft', 'review', 'published'], true), 404);
@@ -116,9 +118,24 @@ class GuidedClipDrafts
         abort_unless($draft['revision'] === $revision, 409, 'This working draft changed in another tab. Close and reopen it before continuing.');
     }
 
-    private function isClipOnly(array $step): bool
+    private function editorStepType(string $id, array $originalSteps): string
     {
-        return ($step['kind'] ?? '') === 'preparation' && empty($step['targets']) && isset($step['videoAsset']);
+        if (str_starts_with($id, 'r-')) {
+            return 'reading';
+        }
+        if (str_starts_with($id, 'n-')) {
+            return 'clip';
+        }
+        $step = $originalSteps[(int) substr($id, 1)];
+        if (($step['kind'] ?? '') !== 'preparation' || ! empty($step['targets'])) {
+            return 'core';
+        }
+        if (($step['supplementaryReading'] ?? false) === true
+            && ($step['authorship'] ?? '') === self::AI_READING_AUTHORSHIP && ! isset($step['videoAsset'])) {
+            return 'reading';
+        }
+
+        return isset($step['videoAsset']) && ($step['supplementaryClip'] ?? true) === true ? 'clip' : 'core';
     }
 
     public function update(SpeciesPackage $package, User $actor, string $id, array $input): array
@@ -126,8 +143,8 @@ class GuidedClipDrafts
         return $this->access($package, $actor, $id, function (&$d) use ($package, $id, $input) {
             $this->revision($d, $input['revision']);
             $required = [];
-            foreach ($d['originalSteps'] as $i => $step) {
-                if (! $this->isClipOnly($step)) {
+            foreach (array_keys($d['originalSteps']) as $i) {
+                if ($this->editorStepType('s'.$i, $d['originalSteps']) === 'core') {
                     $required[] = 's'.$i;
                 }
             }
@@ -143,6 +160,7 @@ class GuidedClipDrafts
                 }
                 $key = $step['videoAsset'];
                 if ($key !== null) {
+                    $this->check($this->editorStepType($step['id'], $d['originalSteps']) !== 'reading', 'Reading steps contain text only. Add a separate clip step for a video.');
                     $this->check(in_array($key, $allowedAssets, true), 'Choose a clip belonging to this working draft or source lesson.');
                     $path = $package->manifest['assets'][$key] ?? 'clip.mp4';
                     $this->check((bool) preg_match('/\.(mp4|webm)$/i', $path), 'A lesson clip must be a video.');
@@ -151,7 +169,7 @@ class GuidedClipDrafts
             $this->check($required === $seenCore, 'Keep every required anatomy and activity step in its original relative order.');
             $lastSource = array_key_last($d['originalSteps']);
             if (($d['originalSteps'][$lastSource]['kind'] ?? '') === 'quiz') {
-                $this->check(end($input['steps'])['id'] === 's'.$lastSource, 'Keep the final knowledge check after every guided clip.');
+                $this->check(end($input['steps'])['id'] === 's'.$lastSource, 'Keep the final knowledge check after all guided lesson steps.');
             }
             $d['steps'] = $input['steps'];
             $d['revision']++;
@@ -167,6 +185,7 @@ class GuidedClipDrafts
             $this->revision($d, $input['revision']);
             $index = array_search($input['stepId'], array_column($d['steps'], 'id'), true);
             $this->check($index !== false, 'Save the step before attaching its clip.');
+            $this->check($this->editorStepType($input['stepId'], $d['originalSteps']) !== 'reading', 'Reading steps contain text only. Add a separate clip step for a video.');
             $key = 'clip-'.Str::uuid();
             $target = $this->root().'/'.$id.'/'.$key.'.mp4';
             try {
@@ -254,12 +273,14 @@ class GuidedClipDrafts
         }
         $steps = array_map(function ($s) use ($d) {
             $original = str_starts_with($s['id'], 's') ? ($d['originalSteps'][(int) substr($s['id'], 1)] ?? null) : null;
+            $type = $this->editorStepType($s['id'], $d['originalSteps']);
 
-            return [...$s, 'clipOnly' => $original === null || $this->isClipOnly($original),
+            return [...$s, 'clipOnly' => $type === 'clip', 'readingOnly' => $type === 'reading',
                 'terminal' => ($original['kind'] ?? '') === 'quiz' && $s['id'] === 's'.array_key_last($d['originalSteps'])];
         }, $d['steps']);
 
         return ['draftId' => $id, 'revision' => $d['revision'], 'expiresAt' => $d['expires'], 'sourceVersion' => $package->version,
+            'aiDraftingAvailable' => GuidedLessonSuggestions::available(),
             'steps' => $steps, 'assets' => $assets, 'sizeBytes' => $this->size($package, $d),
             'maxPackageBytes' => config('species-packages.max_archive_bytes'), 'committedPackageId' => $d['committed'] ?? null];
     }
@@ -298,7 +319,8 @@ class GuidedClipDrafts
             foreach ($d['steps'] as $s) {
                 $index = str_starts_with($s['id'], 's') ? (int) substr($s['id'], 1) : null;
                 $original = $index !== null ? $d['originalSteps'][$index] : null;
-                $clipOnly = $original === null || $this->isClipOnly($original);
+                $type = $this->editorStepType($s['id'], $d['originalSteps']);
+                $clipOnly = $type === 'clip';
                 $this->check(! $clipOnly || $s['videoAsset'] !== null, 'Attach a clip to every clip-only step before saving the lesson.');
                 $this->check(! $clipOnly || $s['description'] !== 'Faculty instructions to be completed.', 'Complete the faculty instructions for each new clip step before saving the lesson.');
                 $step = $original ?? ['kind' => 'preparation', 'targets' => []];
@@ -311,7 +333,16 @@ class GuidedClipDrafts
                 }
                 if ($clipOnly) {
                     $step['eyebrow'] = 'Guided clip '.str_pad((string) ++$clip, 2, '0', STR_PAD_LEFT);
+                } elseif ($type === 'reading') {
+                    $this->check($s['videoAsset'] === null, 'Reading steps contain text only. Add a separate clip step for a video.');
+                    $step['supplementaryReading'] = true;
+                    $step['authorship'] = self::AI_READING_AUTHORSHIP;
+                    $step['eyebrow'] = 'AI-assisted reading';
+                    $manifest['draftNotice'] = 'Includes AI-assisted reading steps accepted by the author. This lesson requires independent faculty review before student publication.';
                 } else {
+                    if (($step['kind'] ?? '') === 'preparation' && empty($step['targets']) && isset($step['videoAsset'])) {
+                        $step['supplementaryClip'] = false;
+                    }
                     $depth = $d['sourceDepths'][$index] ?? 0;
                 }
                 $steps[] = $step;

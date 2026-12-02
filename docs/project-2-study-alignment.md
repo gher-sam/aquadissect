@@ -1,6 +1,6 @@
 # AquaDissect Project 2 Study Alignment
 
-Last confirmed: November 17, 2026
+Last confirmed: December 2, 2026
 
 ## November 10, 2026: Faculty-authored Rabbitfish clips and instructions
 
@@ -856,3 +856,27 @@ copy-and-paste wording helper, and submit a saved draft for independent review
 before administrator publication. Existing review and assignment rules apply.
 Direct AI provider integration remains deferred. These interface changes do not
 establish content validation, learner acceptance or research outcomes.
+
+## December 2, 2026 - AI-assisted Guided Lesson drafts
+
+The user approved built-in AI drafting for instructors creating Rabbitfish
+Guided Lessons. This updates the November 26 decision to defer direct provider
+integration. An instructor or administrator may enter a lesson objective and
+their own teaching notes and request up to six supplementary reading steps.
+Each suggestion includes a title, an explanation and a learner task. Faculty
+review, edit and choose which steps to add to their working draft.
+
+Instructors can continue using the manual editor as long as they can reach the
+AquaDissect server, including when it cannot reach the AI provider.
+The application sends the entered objective and notes when the author requests
+suggestions. Academic records, attached media and the full lesson are outside
+the provider request. Accepted AI-assisted readings retain their authorship label
+in the saved version. Faculty remain responsible for the teaching content.
+
+The existing lesson version stays available. A revised lesson follows the normal
+independent faculty review, administrator publication and section assignment
+process. The provider has no authority to change anatomy targets, safety
+instructions, assessments, grades or publication status.
+
+Status: Implemented but awaiting validation. Engineering checks and deployment
+status are recorded in `docs/rabbitfish-clip-editor.md`.

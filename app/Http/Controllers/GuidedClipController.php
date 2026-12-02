@@ -5,14 +5,40 @@ namespace App\Http\Controllers;
 use App\Models\SpeciesPackage;
 use App\Services\GuidedClipDrafts;
 use App\Services\GuidedClipVideo;
+use App\Services\GuidedLessonSuggestions;
 use App\Support\LearningMedia;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class GuidedClipController extends Controller
 {
     public function create(Request $request, SpeciesPackage $package, GuidedClipDrafts $drafts)
     {
         return response()->json($drafts->create($package, $request->user()))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function suggest(Request $request, SpeciesPackage $package, GuidedClipDrafts $drafts, GuidedLessonSuggestions $suggestions)
+    {
+        $drafts->authorize($package, $request->user());
+        $headers = ['Cache-Control' => 'private, no-store'];
+        $validator = Validator::make($request->only('objective', 'notes'), [
+            'objective' => 'required|string|max:500',
+            'notes' => 'required|string|max:6000',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422, $headers);
+        }
+
+        $data = $validator->validated();
+        $steps = $suggestions->generate($data['objective'], $data['notes']);
+        if ($steps === null) {
+            return response()->json(['message' => 'AI drafting is unavailable. You can continue writing the lesson manually.'], 503, $headers);
+        }
+        if ($steps === []) {
+            return response()->json(['message' => 'Add more specific teaching notes, then try again.'], 422, $headers);
+        }
+
+        return response()->json(['steps' => $steps], 200, $headers);
     }
 
     public function show(Request $request, SpeciesPackage $package, string $draft, GuidedClipDrafts $drafts)
@@ -25,7 +51,7 @@ class GuidedClipController extends Controller
         $data = $request->validate([
             'revision' => 'required|integer|min:1', 'steps' => 'required|array|min:1|max:150',
             'steps.*' => 'required|array:id,title,description,prompt,action,videoAsset',
-            'steps.*.id' => ['required', 'string', 'distinct', 'regex:/^(s[0-9]+|n-[a-f0-9]{32})$/D'],
+            'steps.*.id' => ['required', 'string', 'distinct', 'regex:/^(s[0-9]+|[nr]-[a-f0-9]{32})$/D'],
             'steps.*.title' => 'required|string|max:200', 'steps.*.description' => 'required|string|max:5000',
             'steps.*.prompt' => 'required|string|max:2000', 'steps.*.action' => 'required|string|max:100',
             'steps.*.videoAsset' => ['present', 'nullable', 'string', 'max:100', 'regex:/^[a-zA-Z0-9_-]+$/D'],

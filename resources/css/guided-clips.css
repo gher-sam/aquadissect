@@ -22,4 +22,19 @@
 .guided-clip-editor video,.guided-clip-preview video { display:block; width:100%; max-width:640px; max-height:360px; background:#12324a; border-radius:10px; margin:12px 0; }
 .clip-version-save { border-top:1px solid #ccdde8; margin-top:24px; padding-top:16px; }
 .clip-version-save form { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin-bottom:16px; }
+.guided-reading-dialog { width:min(680px,calc(100vw - 24px)); }
+.guided-reading-dialog > header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.guided-reading-dialog > header h2 { align-self:center; margin:0; }
+.guided-reading-dialog [hidden] { display:none; }
+.guided-reading-dialog [data-ai-status]:empty { margin:0; }
+.guided-reading-dialog [data-ai-status]:not(:empty) { padding:10px 12px; border-radius:8px; background:#edf4ff; }
+.guided-reading-dialog fieldset { min-width:0; margin:16px 0; padding:8px 14px; border:1px solid #b7cad9; border-radius:10px; }
+.guided-reading-dialog legend { float:none; width:auto; margin:0; padding:0 4px; color:#12324a; font-size:16px; font-weight:600; }
+.guided-reading-dialog .guided-reading-choice { display:flex; align-items:center; gap:10px; width:fit-content; min-height:40px; margin:0; cursor:pointer; }
+.guided-reading-dialog .guided-reading-choice input { width:18px; height:18px; padding:0; }
+.guided-reading-dialog [data-review] details { padding:10px 12px; border-radius:8px; background:#f1f6fb; }
+.guided-reading-dialog [data-review] summary { cursor:pointer; font-weight:600; }
+.guided-reading-dialog [data-review] details p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.guided-reading-dialog button[type=submit] { border-color:#155eef; background:#155eef; color:#fff; }
+.guided-reading-dialog button[type=submit]:hover:not(:disabled) { background:#123e9e; color:#fff; }
 @media(max-width:600px) { .guided-clip-editor,.guided-clip-preview,.guided-wording-helper { padding:14px; } .guided-clip-editor > header { top:-14px; margin:-14px -14px 12px; padding:14px; } .guided-clip-editor input,.guided-clip-editor textarea,.guided-clip-editor select,.guided-wording-helper textarea { font-size:16px; } .guided-clip-editor button { min-height:44px; } }

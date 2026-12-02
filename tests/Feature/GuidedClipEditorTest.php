@@ -143,6 +143,56 @@ class GuidedClipEditorTest extends TestCase
         $this->patchJson($this->url('/'.$d['draftId']), ['revision' => 99, 'steps' => $this->fields($d)])->assertConflict();
     }
 
+    public function test_a_reviewed_ai_reading_saves_without_media_and_remains_editable_in_the_next_version(): void
+    {
+        config(['services.lesson_ai.key' => 'synthetic-key', 'services.lesson_ai.model' => 'synthetic-model']);
+        $draft = $this->start();
+        $this->assertTrue($draft['aiDraftingAvailable']);
+        $steps = $this->fields($draft);
+        $reading = [
+            'id' => 'r-'.str_replace('-', '', (string) Str::uuid()), 'title' => 'Compare the two descriptions',
+            'description' => 'Read both entries from the worksheet.', 'prompt' => 'List a similarity.',
+            'action' => 'Continue', 'videoAsset' => null,
+        ];
+        array_splice($steps, -1, 0, [$reading]);
+        $draftUrl = $this->url('/'.$draft['draftId']);
+        $index = count($steps) - 2;
+        $withClip = $steps;
+        $withClip[$index]['videoAsset'] = array_values(array_filter(array_column($steps, 'videoAsset')))[0];
+        $this->patchJson($draftUrl, ['revision' => $draft['revision'], 'steps' => $withClip])->assertUnprocessable();
+        $saved = $this->patchJson($draftUrl, ['revision' => $draft['revision'], 'steps' => $steps])->assertOk()->json();
+        $this->assertTrue($saved['steps'][$index]['readingOnly']);
+        $this->assertFalse($saved['steps'][$index]['clipOnly']);
+        $this->upload($saved, $reading['id'])->assertUnprocessable();
+
+        // The instructor can finish the manual editing and review workflow even if the AI is disconnected.
+        config(['services.lesson_ai.key' => '']);
+        $this->getJson($draftUrl)->assertOk()->assertJsonPath('aiDraftingAvailable', false);
+        $result = $this->postJson($draftUrl.'/commit', ['revision' => $saved['revision'], 'version' => '8.1.0'])
+            ->assertOk()->assertJsonPath('package.status', 'draft')->json();
+        $package = SpeciesPackage::findOrFail($result['package']['id']);
+        $lesson = json_decode(file_get_contents(storage_path('app/private/'.$package->archive_path.'/content/lesson.json')), true, flags: JSON_THROW_ON_ERROR);
+        $step = $lesson['steps'][$index];
+        $this->assertTrue($step['supplementaryReading']);
+        $this->assertSame('ai_assisted_author_accepted', $step['authorship']);
+        $this->assertSame([], $step['targets']);
+        $this->assertArrayNotHasKey('videoAsset', $step);
+        $this->assertSame('preparation', $step['kind']);
+        $this->assertSame($lesson['stepDepths'][$index - 1], $lesson['stepDepths'][$index]);
+        $this->assertSame('quiz', $lesson['steps'][$index + 1]['kind']);
+        $this->assertFalse($package->is_current);
+        $this->assertSame(0, $package->reviews()->count());
+
+        $newUrl = '/api/staff/species-packages/'.$package->id.'/clip-drafts';
+        $reopened = $this->postJson($newUrl)->assertOk()->json();
+        $this->assertSame($reading['title'], $reopened['steps'][$index]['title']);
+        $this->assertTrue($reopened['steps'][$index]['readingOnly']);
+        $revised = $this->fields($reopened);
+        array_splice($revised, $index, 1);
+        $this->patchJson($newUrl.'/'.$reopened['draftId'], ['revision' => $reopened['revision'], 'steps' => $revised])
+            ->assertOk()->assertJsonCount(count($draft['steps']), 'steps');
+    }
+
     public function test_full_72_clip_lesson_preserves_records_source_files_and_review_gates(): void
     {
         $this->fakeProcessor();
