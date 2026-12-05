@@ -35,20 +35,37 @@ class AdminRosterController extends Controller
             'revision' => ['required', 'integer'], 'sheet' => ['required', 'integer', 'min:0', 'max:19'],
             'headerRow' => ['required', 'integer', 'min:1', 'max:100'], 'mapping' => ['required', 'array:identityNumber,firstName,lastName,email,program,yearLevel,homeSection'],
             'mapping.*' => ['nullable', 'integer', 'min:0', 'max:63'],
+            'perPage' => ['sometimes', 'integer', 'in:10,25,50,100'],
         ]);
 
-        return response()->json($drafts->access($draft, $request->user(), fn ($data) => $drafts->map($data, $input)));
+        return response()->json($drafts->access($draft, $request->user(), fn ($data) => $drafts->map($data, $input)))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function uploadPage(Request $request, string $draft, RosterUploadDrafts $drafts): JsonResponse
+    {
+        $input = $request->validate([
+            'revision' => ['required', 'integer'], 'table' => ['required', 'in:selection,review'],
+            'page' => ['required', 'integer', 'between:1,1000'], 'perPage' => ['sometimes', 'integer', 'in:10,25,50,100'],
+            'search' => ['nullable', 'string', 'max:255'], 'program' => ['nullable', 'string'],
+            'yearLevel' => ['nullable', 'string'], 'homeSection' => ['nullable', 'string'],
+            'emailEdits' => ['sometimes', 'array', 'max:1000'], 'emailEdits.*.id' => ['required', 'integer', 'distinct'],
+            'emailEdits.*.email' => ['present', 'nullable', 'string', 'max:255'],
+        ]);
+
+        return response()->json($drafts->access($draft, $request->user(), fn ($data) => $drafts->page($data, $input), readOnly: true))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function reviewUpload(Request $request, string $draft, RosterUploadDrafts $drafts): JsonResponse
     {
         $input = $request->validate([
             'revision' => ['required', 'integer'], 'selected' => ['required', 'array', 'min:1', 'max:1000'],
-            'selected.*.id' => ['required', 'integer', 'distinct'], 'selected.*.email' => ['present', 'nullable', 'string', 'max:255'],
+            'selected.*.id' => ['required', 'integer', 'distinct'], 'selected.*.email' => ['sometimes', 'nullable', 'string', 'max:255'],
             'selected.*.offeringId' => ['required', 'integer'],
+            'perPage' => ['sometimes', 'integer', 'in:10,25,50,100'],
         ]);
 
-        return response()->json($drafts->access($draft, $request->user(), fn ($data) => $drafts->review($data, $input)));
+        return response()->json($drafts->access($draft, $request->user(), fn ($data) => $drafts->review($data, $input)))->header('Cache-Control', 'private, no-store');
     }
 
     public function importUpload(Request $request, string $draft, RosterUploadDrafts $drafts): JsonResponse

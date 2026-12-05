@@ -3,7 +3,7 @@
 return [
     'lesson_ai' => [
         'key' => env('LESSON_AI_OPENAI_API_KEY'),
-        'model' => env('LESSON_AI_OPENAI_MODEL', 'gpt-4.1-mini'),
+        'model' => env('LESSON_AI_OPENAI_MODEL', 'gpt-6-luna'),
     ],
     'google' => [
         'enabled' => env('GOOGLE_AUTH_ENABLED', false),

@@ -110,6 +110,40 @@ class BulkRosterUploadTest extends TestCase
         $this->deleteJson('/api/admin/roster/uploads/'.$draft['draftId'])->assertGone();
     }
 
+    public function test_draft_pages_keep_filtered_selection_edits_and_the_entire_review_without_importing(): void
+    {
+        $section = $this->offering();
+        $csv = "StudentNo,First Name,Surname,Email,Program\n";
+        for ($i = 1; $i <= 32; $i++) {
+            $group = $i % 2 ? 'A' : 'B';
+            $csv .= "PAGED-{$i},Sample,Learner{$i},learner{$i}@example.test,{$group}\n";
+        }
+        $draft = $this->upload($csv);
+        $base = '/api/admin/roster/uploads/'.$draft['draftId'];
+        $first = $this->postJson($base.'/map', [
+            'revision' => $draft['revision'], 'sheet' => 0, 'headerRow' => 1, 'perPage' => 25,
+            'mapping' => ['identityNumber' => 0, 'firstName' => 1, 'lastName' => 2, 'email' => 3, 'program' => 4],
+        ])->assertOk()->assertJsonCount(25, 'rows')->assertJsonCount(32, 'matchingIds')->assertJsonPath('lastPage', 2)->json();
+        $query = ['table' => 'selection', 'revision' => $first['revision'], 'page' => 2, 'perPage' => 25];
+        $this->postJson($base.'/page', $query)->assertOk()->assertJsonCount(7, 'rows')->assertJsonPath('rows.0.id', 27);
+        $this->postJson($base.'/page', [...$query, 'program' => 'A'])->assertOk()->assertJsonPath('page', 1)->assertJsonPath('total', 16);
+        $this->postJson($base.'/page', [...$query, 'search' => 'adjusted', 'emailEdits' => [['id' => 33, 'email' => 'adjusted@example.test']]])
+            ->assertOk()->assertJsonPath('matchingIds', [33]);
+
+        $selected = array_map(fn ($id) => ['id' => $id, 'offeringId' => $section->id], $first['matchingIds']);
+        $selected[31]['email'] = 'adjusted@example.test';
+        $accounts = User::count();
+        $review = $this->postJson($base.'/review', ['revision' => $first['revision'], 'perPage' => 25, 'selected' => $selected])
+            ->assertOk()->assertJsonCount(25, 'rows')->assertJsonPath('counts.selected', 32)->assertJsonPath('counts.errors', 0)
+            ->assertJsonPath('rows.0.email', 'learner1@example.test')->json();
+        $this->postJson($base.'/page', $query)->assertUnprocessable();
+        $query = [...$query, 'table' => 'review', 'revision' => $review['revision']];
+        $this->postJson($base.'/page', $query)->assertOk()->assertJsonCount(7, 'rows')
+            ->assertJsonPath('rows.6.email', 'adjusted@example.test')->assertJsonPath('rows.6.offeringId', $section->id);
+        $this->assertSame($accounts, User::count());
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->postJson($base.'/page', $query)->assertNotFound();
+    }
+
     public function test_blank_emails_create_distinct_pending_students_without_activation_tokens_and_repeat_safely(): void
     {
         $a = $this->offering();

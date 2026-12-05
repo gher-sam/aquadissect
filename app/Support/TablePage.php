@@ -63,18 +63,28 @@ class TablePage
 
     public static function result(Collection $rows, int $size, int $requestedPage): JsonResponse
     {
+        return response()->json(self::collectionData($rows, $size, $requestedPage))->header('Cache-Control', 'private, no-store');
+    }
+
+    public static function collectionData(Collection $rows, int $size, int $requestedPage): array
+    {
         $total = $rows->count();
         $page = min($requestedPage, max(1, (int) ceil($total / $size)));
         $paginator = new LengthAwarePaginator($rows->forPage($page, $size)->values(), $total, $size, $page);
 
-        return self::response($paginator);
+        return self::data($paginator);
     }
 
     private static function response(LengthAwarePaginator $paginator): JsonResponse
     {
-        return response()->json([
+        return response()->json(self::data($paginator))->header('Cache-Control', 'private, no-store');
+    }
+
+    private static function data(LengthAwarePaginator $paginator): array
+    {
+        return [
             'rows' => $paginator->items(), 'total' => $paginator->total(),
             'page' => $paginator->currentPage(), 'lastPage' => $paginator->lastPage(), 'perPage' => $paginator->perPage(),
-        ])->header('Cache-Control', 'private, no-store');
+        ];
     }
 }

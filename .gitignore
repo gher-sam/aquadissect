@@ -3,6 +3,7 @@
 .env
 .env.backup
 .env.production
+/config/api.txt*
 .phpactor.json
 .phpunit.result.cache
 /.codex

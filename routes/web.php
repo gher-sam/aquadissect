@@ -175,6 +175,7 @@ Route::prefix('api')->group(function (): void {
             Route::post('/roster/preview', [AdminRosterController::class, 'preview']);
             Route::post('/roster/uploads', [AdminRosterController::class, 'inspectUpload'])->middleware('throttle:10,1');
             Route::post('/roster/uploads/{draft}/map', [AdminRosterController::class, 'mapUpload']);
+            Route::post('/roster/uploads/{draft}/page', [AdminRosterController::class, 'uploadPage']);
             Route::post('/roster/uploads/{draft}/review', [AdminRosterController::class, 'reviewUpload']);
             Route::post('/roster/uploads/{draft}/import', [AdminRosterController::class, 'importUpload']);
             Route::delete('/roster/uploads/{draft}', [AdminRosterController::class, 'cancelUpload']);

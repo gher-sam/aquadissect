@@ -68,6 +68,7 @@ class GuidedLessonAiTest extends TestCase
 
     public function test_the_instructor_gets_an_unsaved_proposal_from_only_the_submitted_teaching_material(): void
     {
+        config(['services.lesson_ai.model' => 'gpt-6-luna']);
         $before = $this->package->fresh()->getAttributes();
         $packageCount = SpeciesPackage::count();
         $assignmentCount = DB::table('species_assignments')->count();
@@ -83,7 +84,7 @@ class GuidedLessonAiTest extends TestCase
 
             return $request->url() === self::ENDPOINT && $request->method() === 'POST'
                 && $request->hasHeader('Authorization', 'Bearer synthetic-provider-key')
-                && $request['model'] === 'synthetic-drafting-model' && $request['store'] === false
+                && $request['model'] === 'gpt-6-luna' && $request['reasoning']['effort'] === 'none' && $request['store'] === false
                 && str_contains($body, self::INPUT['notes']) && str_contains($body, self::INPUT['objective'])
                 && ! str_contains($body, $this->instructor->email) && ! str_contains($body, 'private-package-marker');
         });

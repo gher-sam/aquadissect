@@ -28,6 +28,7 @@ class GuidedLessonSuggestions
                 ->withoutRedirecting()->connectTimeout(5)->timeout(25)
                 ->post('https://api.openai.com/v1/responses', [
                     'model' => config('services.lesson_ai.model'),
+                    ...(config('services.lesson_ai.model') === 'gpt-6-luna' ? ['reasoning' => ['effort' => 'none']] : []),
                     'store' => false,
                     'max_output_tokens' => 2200,
                     'instructions' => <<<'PROMPT'

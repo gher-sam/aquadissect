@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\LearningClass;
 use App\Models\RosterEvent;
 use App\Models\User;
+use App\Support\TablePage;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -30,7 +31,7 @@ class RosterUploadDrafts
         return ['draftId' => $id, 'revision' => 1, 'expiresAt' => $draft['expires'], 'format' => $file['format'], 'sheets' => $file['sheets']];
     }
 
-    public function access(string $id, User $admin, callable $operation): mixed
+    public function access(string $id, User $admin, callable $operation, bool $readOnly = false): mixed
     {
         abort_unless(preg_match('/^[a-f0-9]{48}$/D', $id), 404);
         $path = $this->directory().'/'.$id;
@@ -49,6 +50,9 @@ class RosterUploadDrafts
                 abort(410, 'This upload has expired. Upload the file again.');
             }
             $result = $operation($draft);
+            if ($readOnly) {
+                return $result;
+            }
             if ($result === null) {
                 ftruncate($handle, 0);
 
@@ -112,7 +116,49 @@ class RosterUploadDrafts
         unset($draft['review']);
         $draft['revision']++;
 
-        return [$draft, ['revision' => $draft['revision'], 'rows' => $rows]];
+        $response = isset($input['perPage'])
+            ? $this->page($draft, ['table' => 'selection', 'revision' => $draft['revision'], 'perPage' => $input['perPage']])
+            : ['rows' => $rows];
+
+        return [$draft, ['revision' => $draft['revision'], ...$response]];
+    }
+
+    public function page(array $draft, array $input): array
+    {
+        $this->revision($draft, $input);
+        $size = (int) ($input['perPage'] ?? 25);
+        $page = (int) ($input['page'] ?? 1);
+        if ($input['table'] === 'review') {
+            $this->check(isset($draft['review']['rows']), 'Review the selection again to open its pages.');
+
+            return TablePage::collectionData(collect($draft['review']['rows']), $size, $page);
+        }
+
+        $this->check(isset($draft['rows']), 'Map the file before selecting students.');
+        $rows = collect($draft['rows']);
+        $filters = ['program', 'yearLevel', 'homeSection'];
+        $options = [];
+        foreach ($filters as $field) {
+            $options[$field] = $rows->pluck($field)->reject(fn ($v) => $v === '')->uniqueStrict()->values();
+        }
+        $emails = collect($input['emailEdits'] ?? [])->keyBy('id');
+        $search = mb_strtolower(trim($input['search'] ?? ''));
+        $matches = $rows->filter(function ($row) use ($input, $filters, $emails, $search) {
+            foreach ($filters as $field) {
+                if (isset($input[$field]) && $input[$field] !== '' && $input[$field] !== $row[$field]) {
+                    return false;
+                }
+            }
+            $email = $emails->has($row['id']) ? $emails[$row['id']]['email'] : $row['email'];
+            $text = implode(' ', [$row['identityNumber'], $row['firstName'], $row['lastName'], $email]);
+
+            return $search === '' || str_contains(mb_strtolower($text), $search);
+        });
+
+        return [
+            ...TablePage::collectionData($matches, $size, $page),
+            'matchingIds' => $matches->pluck('id')->values(), 'options' => $options, 'sourceTotal' => $rows->count(),
+        ];
     }
 
     public function review(array $draft, array $input): array
@@ -123,13 +169,18 @@ class RosterUploadDrafts
         foreach ($input['selected'] as $selection) {
             $row = $rows->get($selection['id']);
             $this->check($row !== null, 'A selected row is no longer available. Map the file again.');
-            $batch[] = [...$row, 'email' => $selection['email'], 'offeringId' => $selection['offeringId']];
+            $email = array_key_exists('email', $selection) ? $selection['email'] : $row['email'];
+            $batch[] = [...$row, 'email' => $email, 'offeringId' => $selection['offeringId']];
         }
         $preview = app(StudentRoster::class)->previewBatch($batch);
         $draft['revision']++;
-        $draft['review'] = ['batch' => $batch, 'fingerprint' => hash('sha256', json_encode($preview))];
+        $draft['review'] = ['batch' => $batch, 'rows' => $preview['rows'], 'fingerprint' => hash('sha256', json_encode($preview))];
 
-        return [$draft, ['revision' => $draft['revision'], ...$preview]];
+        $response = isset($input['perPage'])
+            ? [...$preview, ...TablePage::collectionData(collect($preview['rows']), (int) $input['perPage'], 1)]
+            : $preview;
+
+        return [$draft, ['revision' => $draft['revision'], ...$response]];
     }
 
     public function commit(array $draft, array $input, User $admin): array

@@ -72,7 +72,7 @@ access rules.
 
 To enable drafting, set `LESSON_AI_OPENAI_API_KEY` in the server's private
 environment and refresh Laravel's configuration cache if it is in use. The
-default `LESSON_AI_OPENAI_MODEL` is `gpt-4.1-mini`. A replacement model
+default `LESSON_AI_OPENAI_MODEL` is `gpt-6-luna`. A replacement model
 must support the Responses API and structured JSON output. Leave the key empty
 to use manual authoring only. Test the connection with a short sample objective
 and teaching notes before making the feature available to instructors.
