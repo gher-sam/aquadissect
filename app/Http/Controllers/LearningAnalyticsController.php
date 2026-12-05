@@ -33,6 +33,12 @@ class LearningAnalyticsController extends Controller
                 $row['title'].' '.$row['instrumentVersion'], $row['matchedPairs'], $row['preMean'], $row['postMean'], $row['difference'], $row['unpairedLearners'].' / '.$row['voidedAttempts'],
             ]);
         }
+        $size = (int) ($data['perPage'] ?? 25);
+        $page = (int) ($data['page'] ?? 1);
+        if ($request->input('table') === 'trend') {
+            return TablePage::result(collect($report['charts']['trend']['points']), $size, $page);
+        }
+
         $rows = collect($report['rows']);
         if ($request->filled('search')) {
             $search = mb_strtolower($data['search']);
@@ -41,9 +47,6 @@ class LearningAnalyticsController extends Controller
         $rows = match ($data['sort'] ?? 'date_desc') {
             'date_asc' => $rows->sortBy('date'), 'learner' => $rows->sortBy('learner'), default => $rows,
         };
-        $size = (int) ($data['perPage'] ?? 25);
-        $page = (int) ($data['page'] ?? 1);
-
         return TablePage::result($rows, $size, $page);
     }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reportNumber, reportChartDefinitions, overviewView, chartCard, supportView, recordsView } from '../../resources/js/portal/reportView.js';
+import { reportNumber, reportChartDefinitions, overviewView, chartCard, supportView, recordsView, trendRows } from '../../resources/js/portal/reportView.js';
 
 const report = () => ({
   meta: { role: 'instructor', statusBasis: 'Current assignment status' }, filters: {},
@@ -24,6 +24,21 @@ test('forecast actual and predicted series retain gaps and bounded server values
 test('chart labels and support text are escaped and provide tabular alternatives', () => {
   const html = chartCard({ key: 'x', title: '<script>bad</script>', type: 'bar', note: '<img src=x>', labels: ['<svg onload=x>'], series: [{ name: 'Count', values: [0] }] });
   assert.doesNotMatch(html, /<script>|<img src=x>|<svg onload/); assert.match(html, /View chart data/); assert.match(html, /aria-pressed="true"/); assert.match(html, /<td>0<\/td>/);
+});
+test('the activity trend chart keeps every date while its disclosure loads paged rows', () => {
+  const r = report();
+  r.charts.trend.points = Array.from({ length: 30 }, (_, index) => ({
+    date: '2026-11-' + String(index + 1).padStart(2, '0'), records: index, learners: 0,
+  }));
+  const trend = reportChartDefinitions(r).find(definition => definition.key === 'trend');
+  assert.equal(trend.labels.length, 30);
+  assert.equal(trend.series[0].values[29], 29);
+  const html = chartCard(trend);
+  assert.match(html, /data-trend-table/);
+  assert.match(html, /aria-label="Activity trend pages"/);
+  assert.doesNotMatch(html, /2026-11-/);
+  assert.equal(trendRows(r.charts.trend.points.slice(25)).match(/<tr>/g).length, 5);
+  assert.match(trendRows([{ date: '<date>', records: 0, learners: 0 }]), /&lt;date&gt;<\/th><td>0<\/td><td>0<\/td>/);
 });
 test('review thresholds default to disabled and do not imply a grade policy', () => {
   assert.match(supportView(report()), /Score-based review is disabled/);

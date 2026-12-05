@@ -202,6 +202,49 @@ class LearningReportsTest extends TestCase
         $this->getJson('/api/reports/records?perPage=999')->assertUnprocessable();
     }
 
+    public function test_trend_pages_match_the_scoped_chart_and_retain_zero_activity_dates(): void
+    {
+        $student = $this->student();
+        $peer = User::factory()->create(['role' => 'student']);
+        ClassEnrollment::create(['class_id' => $this->section()->id, 'user_id' => $peer->id, 'status' => 'active']);
+        $this->lessonResult($student, 3, date: '2026-11-15 04:00:00');
+        $this->lessonResult($peer, 4, date: '2026-11-15 04:00:00');
+        $filters = 'from=2026-10-18&to=2026-11-16&activity=lessons';
+        $url = '/api/reports/records?table=trend&'.$filters;
+
+        $this->getJson($url)->assertUnauthorized();
+        $chart = $this->actingAs($this->staff())->getJson('/api/reports/analytics?'.$filters)->assertOk()
+            ->assertJsonCount(30, 'charts.trend.points')->json('charts.trend.points');
+        $first = $this->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('total', 30)->assertJsonPath('page', 1)->assertJsonPath('lastPage', 2)
+            ->assertJsonPath('perPage', 25)->assertJsonCount(25, 'rows')->json('rows');
+        $second = $this->getJson($url.'&page=2')->assertOk()->assertJsonCount(5, 'rows')->json('rows');
+        $this->assertSame($chart, array_merge($first, $second));
+        $this->assertSame(['date' => '2026-10-18', 'records' => 0, 'learners' => 0], $first[0]);
+        $this->assertSame(['date' => '2026-11-15', 'records' => 2, 'learners' => 2], $second[3]);
+
+        $this->actingAs($student)->getJson($url.'&page=2')->assertOk()
+            ->assertJsonPath('rows.3.records', 1)->assertJsonPath('rows.3.learners', 1);
+        $this->getJson($url.'&learnerId='.$peer->id)->assertForbidden();
+        $this->getJson('/api/reports/records?table=trend&from=2026-11-10&to=2026-11-16&page=2')
+            ->assertOk()->assertJsonCount(7, 'rows')->assertJsonPath('page', 1);
+    }
+
+    public function test_longer_trend_ranges_paginate_the_weekly_and_monthly_chart_points(): void
+    {
+        $this->actingAs($this->staff());
+        foreach (['2025-11-01' => 'week', '2023-11-01' => 'month'] as $from => $interval) {
+            $filters = 'from='.$from.'&to=2026-11-16';
+            $points = $this->getJson('/api/reports/analytics?'.$filters)->assertOk()
+                ->assertJsonPath('charts.trend.interval', $interval)->json('charts.trend.points');
+            $lastPage = (int) ceil(count($points) / 25);
+            $this->assertGreaterThan(1, $lastPage);
+            $rows = $this->getJson('/api/reports/records?table=trend&page=999&'.$filters)->assertOk()
+                ->assertJsonPath('page', $lastPage)->assertJsonPath('total', count($points))->json('rows');
+            $this->assertSame(array_slice($points, ($lastPage - 1) * 25), $rows);
+        }
+    }
+
     public function test_archived_year_semester_and_unattributed_records_keep_their_scope(): void
     {
         $this->section()->update(['academic_year' => '2026-2027', 'semester' => '1']);

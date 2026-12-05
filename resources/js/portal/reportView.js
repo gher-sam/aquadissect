@@ -48,8 +48,24 @@ export function reportChartDefinitions(r) {
   return definitions;
 }
 
+const trendTable = `<details class="analytics-chart-data" data-trend-table>
+  <summary>View chart data</summary>
+  <div class="analytics-table-scroll"><table><caption class="sr-only">Recorded activity over time</caption>
+    <thead><tr><th scope="col">Period starting</th><th scope="col">Records</th><th scope="col">Unique learners</th></tr></thead>
+    <tbody></tbody></table></div>
+  <nav class="analytics-pagination" aria-label="Activity trend pages">
+    <span data-trend-status role="status" tabindex="-1"></span>
+    <div><button type="button" class="portal-secondary" data-trend-previous disabled>Previous</button>
+      <button type="button" class="portal-secondary" data-trend-next disabled>Next</button>
+      <button type="button" class="portal-secondary" data-trend-retry hidden>Try again</button></div>
+  </nav></details>`;
+
+export function trendRows(rows) {
+  return rows.map(row => `<tr><th scope="row">${e(row.date)}</th><td>${reportNumber(row.records)}</td><td>${reportNumber(row.learners)}</td></tr>`).join('');
+}
+
 export function chartCard(definition) {
-  const table = `<details class="analytics-chart-data"><summary>View chart data</summary><div class="analytics-table-scroll"><table><caption class="sr-only">${e(definition.title)}</caption><thead><tr><th scope="col">${definition.key === 'completion' ? 'Activity' : 'Category'}</th>${definition.series.map(s => `<th scope="col">${e(s.name)}</th>`).join('')}</tr></thead><tbody>${definition.labels.map((label, index) => `<tr><th scope="row">${definition.drillKeys ? `<button type="button" data-report-drill="${e(definition.drillKeys[index])}">${e(label)}</button>` : e(label)}</th>${definition.series.map(s => `<td>${reportNumber(s.values[index])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  const table = definition.key === 'trend' ? trendTable : `<details class="analytics-chart-data"><summary>View chart data</summary><div class="analytics-table-scroll"><table><caption class="sr-only">${e(definition.title)}</caption><thead><tr><th scope="col">${definition.key === 'completion' ? 'Activity' : 'Category'}</th>${definition.series.map(s => `<th scope="col">${e(s.name)}</th>`).join('')}</tr></thead><tbody>${definition.labels.map((label, index) => `<tr><th scope="row">${definition.drillKeys ? `<button type="button" data-report-drill="${e(definition.drillKeys[index])}">${e(label)}</button>` : e(label)}</th>${definition.series.map(s => `<td>${reportNumber(s.values[index])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
   return `<section class="analytics-card analytics-chart-card"><div class="analytics-card-title"><h2>${e(definition.title)}</h2><span class="analytics-chart-label">${definition.type === 'line' ? 'Trend' : 'Comparison'}</span></div><p class="analytics-card-description">${e(definition.note)}</p>${definition.labels.length ? `<div class="analytics-chart-scroll"><div class="analytics-chart-wrap" ${definition.horizontal ? `style="height:${Math.max(250, definition.labels.length * 52)}px"` : ''}><canvas id="report-chart-${definition.key}" role="img" aria-label="${e(definition.title)}. The same values are available in the chart data table."></canvas></div></div><div class="analytics-chart-legend" role="group" aria-label="Visible chart series">${definition.series.map((s, i) => `<button type="button" data-chart-toggle="${definition.key}:${i}" aria-pressed="true"><span style="background:${s.color || reportColors[i % reportColors.length]}" aria-hidden="true"></span>${e(s.name)}</button>`).join('')}</div>${table}` : '<div class="analytics-empty"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i><strong>No recorded data</strong><p>Values will appear when records match these filters.</p></div>'}</section>`;
 }
 

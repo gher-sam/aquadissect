@@ -3,7 +3,7 @@ import { Chart, BarController, LineController, BarElement, LineElement, PointEle
 import { request, appUrl } from './api.js';
 import { escapeHtml as e } from './format.js';
 import { signOutPending } from './sessionAccess.js';
-import { reportSupportRows, reportAssessmentsRows, reportChartDefinitions, overviewView, supportView, assessmentsView, recordsView, reportDate, reportColors } from './reportView.js';
+import { reportSupportRows, reportAssessmentsRows, reportChartDefinitions, overviewView, supportView, assessmentsView, recordsView, trendRows, reportDate, reportColors } from './reportView.js';
 import universityLogo from '../../reports/branding/university.png';
 import '../../css/reports.css';
 import { motionAllowed, onMotionChange } from '../motionPreferences.js';
@@ -38,6 +38,7 @@ export async function mountReports(root, user, notify) {
   const elements = name => form.elements.namedItem(name);
   let data = null, applied = null, sequence = 0, controller = null, recordController = null, exportController = null;
   let busy = false, dirty = false, tab = 'overview', recordPage = 1, recordSequence = 0, recordTimer = null;
+  let trendController = null;
   const charts = new Map();
   const removeMotionListener = onMotionChange(allowed => charts.forEach(chart => { chart.stop(); chart.options.animation = allowed ? { duration: 180 } : false; chart.update('none'); }));
   window.addEventListener('pagehide', removeMotionListener, { once: true });
@@ -87,6 +88,8 @@ export async function mountReports(root, user, notify) {
   function render() {
     destroyCharts();
     const definitions = reportChartDefinitions(data);
+    const trendOpen = results.querySelector('[data-trend-table]')?.open ?? false;
+    trendController?.abort();
     const recordsOpen = root.querySelector('#reportRecordsDisclosure')?.open ?? true;
     const scope = [data.filters.from + ' to ' + data.filters.to,
       data.options.classes.find(c => String(c.id) === String(data.filters.classId))?.name || data.filters.academicYear || 'All authorized sections',
@@ -94,6 +97,7 @@ export async function mountReports(root, user, notify) {
       data.options.activities.find(a => a.key === data.filters.activityKey)?.name || (data.filters.activity === 'all' ? 'All activities' : data.filters.activity),
       data.filters.learnerId ? 'One selected learner' : ''].filter(Boolean).join(' · ');
     results.innerHTML = `<p class="analytics-status-basis"><strong>Applied selection:</strong> ${e(scope)} · Philippine time</p><section role="tabpanel" id="report-panel-overview" aria-labelledby="report-tab-overview">${overviewView(data, definitions)}</section><section role="tabpanel" id="report-panel-support" aria-labelledby="report-tab-support" hidden>${supportView(data)}</section><section role="tabpanel" id="report-panel-assessments" aria-labelledby="report-tab-assessments" hidden>${assessmentsView(data, definitions)}</section><section role="tabpanel" id="report-panel-records" aria-labelledby="report-tab-records" hidden><details id="reportRecordsDisclosure" class="analytics-card workspace-table-disclosure" ${recordsOpen ? 'open' : ''}><summary><h2 class="analytics-records-heading">Saved learning records <span class="analytics-chart-label">${data.summary.recordCount} records</span></h2><span class="roster-table-toggle" aria-hidden="true"></span></summary><p class="analytics-card-description">Table search and sorting affect this view. Generated reports include all records matching the applied report filters. Unattributed history is labeled separately.</p><div class="analytics-record-controls"><label>Search this table<input type="search" id="reportRecordSearch" placeholder="Learner, ID, activity or status"></label><label>Sort<select id="reportRecordSort"><option value="date_desc">Newest first</option><option value="date_asc">Oldest first</option><option value="learner">Learner name</option></select></label><label>Rows<select id="reportRecordSize"><option>25</option><option>50</option><option>100</option></select></label></div><div id="reportRecordRows"></div></details></section>`;
+    setupTrendTable(trendOpen);
     showTab(tab);
     for (const def of definitions) {
       const canvas = root.querySelector(`#report-chart-${def.key}`); if (!canvas || !def.labels.length) continue;
@@ -110,6 +114,63 @@ export async function mountReports(root, user, notify) {
       } }); charts.set(def.key, chart);
     }
     icons();
+  }
+
+  function setupTrendTable(reopen) {
+    const details = results.querySelector('[data-trend-table]');
+    if (!details) return;
+    const filters = new URLSearchParams(applied);
+    filters.set('table', 'trend');
+    filters.set('perPage', '25');
+    const rows = details.querySelector('tbody');
+    const status = details.querySelector('[data-trend-status]');
+    const previous = details.querySelector('[data-trend-previous]');
+    const next = details.querySelector('[data-trend-next]');
+    const retry = details.querySelector('[data-trend-retry]');
+    let page = 0, requestedPage = 1, loading = false;
+
+    async function loadPage(number) {
+      if (loading || !current()) return;
+      loading = true;
+      requestedPage = number;
+      const requestController = new AbortController();
+      trendController = requestController;
+      const active = () => !requestController.signal.aborted && details.isConnected && current();
+      const params = new URLSearchParams(filters);
+      params.set('page', number);
+      rows.setAttribute('aria-busy', 'true');
+      status.textContent = `Loading page ${number}…`;
+      try {
+        const result = await request(`/api/reports/records?${params}`, { signal: requestController.signal });
+        if (!active()) return;
+        const focused = document.activeElement;
+        page = result.page;
+        rows.innerHTML = trendRows(result.rows);
+        previous.disabled = page <= 1;
+        next.disabled = page >= result.lastPage;
+        retry.hidden = true;
+        status.textContent = `Page ${page} of ${result.lastPage} · ${result.total} periods`;
+        if (details.open && [previous, next, retry].includes(focused) && (focused.disabled || focused.hidden)) {
+          status.focus({ preventScroll: true });
+        }
+      } catch (error) {
+        if (!active() || error.name === 'AbortError') return;
+        status.textContent = `Could not load page ${number}.${page ? ' Showing page ' + page + '.' : ''}`;
+        retry.hidden = false;
+      } finally {
+        loading = false;
+        rows.removeAttribute('aria-busy');
+        if (trendController === requestController) trendController = null;
+      }
+    }
+
+    details.addEventListener('toggle', () => {
+      if (details.open && !page && retry.hidden) void loadPage(1);
+    });
+    previous.addEventListener('click', () => void loadPage(page - 1));
+    next.addEventListener('click', () => void loadPage(page + 1));
+    retry.addEventListener('click', () => void loadPage(requestedPage));
+    details.open = reopen;
   }
 
   async function records() {
@@ -222,6 +283,7 @@ export async function mountReports(root, user, notify) {
   });
   dialog.addEventListener('cancel', () => exportController?.abort());
   function clearPrivate() {
+    trendController?.abort();
     sequence++; recordSequence++; controller?.abort(); recordController?.abort(); exportController?.abort(); clearTimeout(recordTimer); destroyCharts();
     data = null; applied = null; if (dialog.open) dialog.close(); results.replaceChildren(); feedback.textContent = ''; exportButton.disabled = true;
     for (const name of ['academicYear', 'semester', 'classId', 'activityKey']) elements(name).replaceChildren();

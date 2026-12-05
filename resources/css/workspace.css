@@ -84,6 +84,8 @@
 .report-summary { display:flex; flex-wrap:wrap; justify-content:space-between; gap:20px; }
 .report-summary meter { display:block; width:100%; height:22px; margin:8px 0; }
 @media(min-width:781px) {
+ #aquaPortal:has([data-portal-panel="downloads"]:not([hidden])) #dashboardPageLabel { display:none; }
+ #aquaPortal:has([data-portal-panel="downloads"]:not([hidden])) .dashboard-topbar { flex-wrap:wrap; }
  #aquaPortal.is-desktop-collapsed { grid-template-columns:76px minmax(0,1fr); }
  .is-authenticated.is-desktop-collapsed .portal-header { width:76px; padding:0; }
  .is-desktop-collapsed .portal-brand>span+span,.is-desktop-collapsed .portal-nav button span,.is-desktop-collapsed .portal-sidebar-label,.is-desktop-collapsed .portal-nav-section,.is-desktop-collapsed .session-copy,.is-desktop-collapsed .portal-signout { display:none; }
