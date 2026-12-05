@@ -9,7 +9,7 @@ export function appUrl(path = '') {
   return `${baseUrl}${normalizedPath}` || '/';
 }
 
-export async function request(path, { method = 'GET', body, signal } = {}) {
+export async function request(path, { method = 'GET', body, signal, headers = {} } = {}) {
   if (path !== '/api/logout' && signOutPending()) {
     throw Object.assign(new Error('Reconnect to finish signing out, then sign in again.'), { status: 401 });
   }
@@ -23,6 +23,7 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
       Accept: 'application/json',
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       'X-CSRF-TOKEN': csrfToken,
+      ...headers,
     },
     body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),
   });

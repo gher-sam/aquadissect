@@ -65,6 +65,23 @@ class SpeciesPackageContent
         return $manifest;
     }
 
+    public function helpReadings(SpeciesPackage $package): array
+    {
+        $paths = $package->manifest['content'];
+        $lesson = $this->readJson($package, $paths['lesson']);
+        $anatomy = $this->readJson($package, $paths['anatomy']);
+        $readings = [];
+        foreach ($lesson['steps'] ?? [] as $step) {
+            if (($step['kind'] ?? null) !== 'quiz' && ! empty($step['description'])) {
+                $readings[] = $step['title'].'. '.$step['description'];
+            }
+        }
+        foreach ($anatomy['structures'] ?? [] as $part) {
+            if (! empty($part['summary'])) $readings[] = $part['name'].'. '.$part['summary'];
+        }
+        return $readings;
+    }
+
     public function absolutePath(SpeciesPackage $package, string $relativePath): string
     {
         $path = trim((string) $package->archive_path, '/').'/'.ltrim($relativePath, '/');

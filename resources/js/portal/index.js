@@ -75,7 +75,7 @@ const dashboardCopy = {
   admin: ['Administrator workspace', 'System overview', 'Review the people, class sections, and learning content that need attention.'],
 };
 const pageLabels = {
-  records: 'Manage records',
+  support: 'Staff support', records: 'Manage records',
   'source-handover': 'Source Structure',
   calendar: 'Calendar', notifications: 'Notifications', reports: 'Learning reports',
   home: 'Home', library: 'Species lessons', classes: 'Class sections', roster: 'People & sections', assignments: 'Class activities',
@@ -1413,6 +1413,14 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
   else { void refreshQueueStatus().catch(() => undefined); if (navigator.onLine) void synchronizeLearningRecords(); }
   if (state.currentUser && !bootstrap.offlineShell) {
     setupTutorials(bootstrap.tutorials, state.currentUser);
+    const sourceLink = new URLSearchParams(location.search);
+    const sourceId = Number(sourceLink.get('helpLesson'));
+    const sectionId = Number(sourceLink.get('sectionId'));
+    if (sourceId > 0 && sectionId > 0 && state.currentPage === 'library') void openPackage(sourceId, 'auto', sectionId);
+    if (sourceId > 0 && sectionId > 0 && state.currentPage === 'safety') {
+      const record = state.learningModules.find(item => item.id === sourceId && (!item.classId || item.classId === sectionId));
+      if (record) void openLearningModule(record);
+    }
     if (window.AQUADISSECT_PAGE === 'access' && state.currentUser.role === 'admin') void setupStaffRoles(confirmPortalAction);
     const checkRole = async () => {
       if (document.hidden || !navigator.onLine || !state.currentUser || signOutPending()) return;

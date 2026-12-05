@@ -174,7 +174,10 @@ class PairedAssessmentController extends Controller
         $questions = $this->orderedQuestions($study->{$phase.'_questions'});
         $this->validateChoices($questions);
 
-        return response()->json(['questions' => array_map(fn ($q) => array_diff_key($q, ['answer' => true]), $questions)]);
+        return response()->json([
+            'questions' => array_map(fn ($q) => array_diff_key($q, ['answer' => true]), $questions),
+            'helpToken' => app(\App\Services\HelpSession::class)->begin($r),
+        ], 200, \App\Support\LearningMedia::headers());
     }
 
     private function orderedQuestions(array $questions): array

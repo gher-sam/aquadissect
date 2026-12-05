@@ -122,6 +122,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(self.AquaOfflineMedia.resource(event));
     return;
   }
+  if (/\/(?:support|api\/help)(?:\/|$)/.test(url.pathname)) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
   // Source handover must never fall back to any shared offline cache.
   if (url.pathname.includes('/source-handover') || url.pathname.includes('/auth/google/') || url.pathname.includes('/auth/gmail/') || url.pathname.endsWith('/admin/email-delivery') || url.pathname.includes('/student-setup/') || url.pathname.includes('/student-password-setup/') || url.pathname.endsWith('/change-password') || url.pathname.endsWith('/activate')) {
     event.respondWith(fetch(event.request));

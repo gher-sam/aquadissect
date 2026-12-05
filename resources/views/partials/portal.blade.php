@@ -22,6 +22,7 @@
       <button type="button" data-portal-page="notifications" data-role-nav="student,instructor,program_head,admin"><i class="portal-nav-icon" data-lucide="bell"></i><span>Notifications</span></button>
       <button type="button" data-portal-page="reports" data-role-nav="student,instructor,program_head,admin"><i class="portal-nav-icon" data-lucide="chart-no-axes-combined"></i><span>Reports</span></button>
       <span class="portal-nav-section portal-nav-section--support" data-role-nav="student,instructor,program_head,admin">Help</span>
+      <button type="button" data-portal-page="support" data-role-nav="student,instructor,program_head,admin"><i class="portal-nav-icon" data-lucide="mail"></i><span>Staff support</span></button>
       <button type="button" data-portal-page="source-handover" data-role-nav="admin"><i class="portal-nav-icon" data-lucide="download"></i><span>Source Structure</span></button>
       <button type="button" data-portal-page="access"><i class="portal-nav-icon" data-lucide="users"></i><span data-nav-label="access">Account roles</span></button>
       <button type="button" data-portal-page="about"><i class="portal-nav-icon" data-lucide="book-open"></i><span data-nav-label="about">Help &amp; guide</span></button>
@@ -50,6 +51,7 @@
       <nav class="dashboard-breadcrumb" aria-label="Breadcrumb"><span id="dashboardRoleLabel">AquaDissect</span><strong id="dashboardPageLabel" aria-current="page">Overview</strong></nav>
       <div class="workspace-search"><label class="sr-only" for="workspaceSearch">Search pages and help</label><i class="workspace-search-icon" data-lucide="search" aria-hidden="true"></i><input id="workspaceSearch" type="search" placeholder="Search pages and help…" autocomplete="off" aria-controls="workspaceSearchResults" aria-expanded="false"><kbd class="workspace-search-shortcut" aria-hidden="true">/</kbd><div id="workspaceSearchResults" aria-label="Matching pages and guides" hidden></div></div>
       <a class="workspace-bell" href="{{ url('/notifications') }}" data-role-nav="student,instructor,program_head,admin" aria-label="Notifications"><i data-lucide="bell"></i><span id="notificationCount" hidden>0</span></a>
+      @auth<button class="workspace-bell rh-launch" type="button" data-open-reef-help aria-label="Open Reef Help" title="Open Reef Help"><i data-lucide="circle-help" aria-hidden="true"></i><span>Help</span></button>@endauth
       <div class="workspace-account dropdown" data-role-nav="student,instructor,program_head,admin">
         <button class="btn dropdown-toggle" id="workspaceAccountButton" type="button" data-bs-toggle="dropdown" aria-expanded="false">Account</button>
         <div class="dropdown-menu dropdown-menu-end" aria-labelledby="workspaceAccountButton">

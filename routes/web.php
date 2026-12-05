@@ -23,7 +23,10 @@ use App\Http\Controllers\MediaPromptController;
 use App\Http\Controllers\PairedAssessmentController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PracticeController;
+use App\Http\Controllers\ReefHelpController;
 use App\Http\Controllers\SourceHandoverController;
+use App\Http\Controllers\StaffSupportController;
+use App\Http\Middleware\PrivateHelpResponse;
 use App\Http\Controllers\SpeciesAssignmentController;
 use App\Http\Controllers\SpeciesController;
 use App\Http\Controllers\StaffLearningModuleController;
@@ -92,6 +95,23 @@ Route::prefix('api')->group(function (): void {
         Route::middleware('role:instructor,program_head,admin')->prefix('staff')->group(function (): void {
             Route::post('/species-packages/{package}/review', [StaffSpeciesPackageController::class, 'review']);
             Route::post('/learning-module-versions/{version}/review', [StaffLearningModuleController::class, 'review']);
+        });
+        Route::prefix('help')->middleware(PrivateHelpResponse::class)->group(function (): void {
+            Route::get('/', [ReefHelpController::class, 'index']);
+            Route::post('/ask', [ReefHelpController::class, 'ask'])->middleware('throttle:8,1,reef-help');
+            Route::delete('/history', [ReefHelpController::class, 'clear']);
+            Route::get('/records', [ReefHelpController::class, 'records']);
+            Route::post('/assessments', [ReefHelpController::class, 'assessment'])->middleware('throttle:30,1,help-leases');
+            Route::put('/assessments/{token}', [ReefHelpController::class, 'renew'])->whereUuid('token');
+            Route::delete('/assessments/{token}', [ReefHelpController::class, 'finish'])->whereUuid('token');
+        });
+        Route::prefix('support')->middleware(PrivateHelpResponse::class)->group(function (): void {
+            Route::get('/destinations', [StaffSupportController::class, 'destinations']);
+            Route::get('/threads', [StaffSupportController::class, 'index']);
+            Route::get('/threads/{thread}', [StaffSupportController::class, 'show'])->whereNumber('thread');
+            Route::post('/threads', [StaffSupportController::class, 'store'])->middleware('throttle:10,1,staff-support');
+            Route::post('/threads/{thread}/messages', [StaffSupportController::class, 'reply'])->whereNumber('thread')->middleware('throttle:20,1,support-reply');
+            Route::patch('/threads/{thread}', [StaffSupportController::class, 'status'])->whereNumber('thread');
         });
         Route::get('/calendar', [CalendarController::class, 'index']);
         Route::post('/calendar/events', [CalendarController::class, 'store']);

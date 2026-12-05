@@ -1,4 +1,5 @@
 import { request } from './api.js';
+import { guardPairedHelp } from './assessmentHelp.js';
 import { openDive } from './reefAssessment.js';
 import { recordedPair } from './reefAssessmentAnswers.js';
 import { pendingSignOutKey, signOutPending } from './sessionAccess.js';
@@ -9,7 +10,9 @@ export function openReefAssessment({ study, phase, owner, launcher, isCurrent, r
     study, phase, launcher, refresh, isCurrent: () => isCurrent() && !signOutPending(),
     source: {
       async questions(signal) {
-        return (await request(endpoint + '/questions', { signal })).questions;
+        const payload = await request(endpoint + '/questions', { signal });
+        guardPairedHelp(payload.helpToken, signal);
+        return payload.questions;
       },
       async submit(body, signal) {
         return (await request(endpoint + '/attempts', { method: 'POST', body, signal })).result;

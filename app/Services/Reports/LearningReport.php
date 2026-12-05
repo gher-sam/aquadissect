@@ -17,7 +17,7 @@ class LearningReport
 {
     public function __construct(private readonly CompletionForecast $forecaster) {}
 
-    public function build(User $user, array $input): array
+    public function build(User $user, array $input, ?string $courseCode = null): array
     {
         $now = now('Asia/Manila');
         $filters = array_filter($input, fn ($v) => $v !== null && $v !== '');
@@ -33,7 +33,9 @@ class LearningReport
             abort(403);
         }
 
-        $available = WorkspaceAccess::classes($user)->orderByDesc('academic_year')->orderBy('name')->get();
+        $available = WorkspaceAccess::classes($user)
+            ->when($courseCode !== null, fn ($q) => $q->whereHas('course', fn ($c) => $c->where('code', $courseCode)))
+            ->orderByDesc('academic_year')->orderBy('name')->get();
         if (isset($filters['classId']) && ! $available->contains('id', (int) $filters['classId'])) {
             abort(403);
         }

@@ -42,7 +42,8 @@ export function openDive({ study, phase, launcher, isCurrent, refresh, source, l
     <button type="button" class="rq-close" data-action="close" aria-label="Close assessment"></button>
     <h2 id="reef-dive-title">${diveNames[phase]}</h2><p class="rq-study">${escape(study.title)} · ${escape(study.instrumentVersion)}</p></header>
     <div class="rq-progress" hidden><div class="rq-progress-label"></div><div class="rq-track" role="progressbar" aria-label="Questions answered" aria-valuemin="0"><div class="rq-fill"></div></div></div>
-    <div class="rq-viewport"><div class="rq-main"><p role="status">Opening your ${phaseLabel.toLowerCase()}…</p></div></div>`;
+    <div class="rq-viewport"><div class="rq-main"><p role="status">Opening your ${phaseLabel.toLowerCase()}…</p></div></div>
+    ${demo ? '' : '<button type="button" class="rq-button rq-technical-help" data-open-reef-help="technical">Technical help</button>'}`;
   const main = dialog.querySelector('.rq-main');
   const progress = dialog.querySelector('.rq-progress');
   const find = selector => dialog.querySelector(selector);

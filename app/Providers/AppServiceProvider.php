@@ -36,6 +36,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Logout::class, function ($event) {
+            if ($event->user instanceof User && request()->hasSession()) {
+                app(\App\Services\HelpSession::class)->clear(request(), $event->user);
+            }
+        });
+        User::updated(function (User $user) {
+            if ($user->wasChanged(['role', 'status'])) {
+                \Illuminate\Support\Facades\DB::table('help_conversations')->where('user_id', $user->id)->delete();
+            }
+        });
         Mail::extend('gmail', fn () => new GmailApiTransport(app(GmailSender::class)));
         foreach ([CalendarEvent::class, SpeciesAssignment::class, ClassModuleAssignment::class,
             User::class, SpeciesPackage::class, LearningModuleVersion::class,

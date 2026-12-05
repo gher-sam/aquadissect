@@ -63,3 +63,13 @@ Artisan::command('student-setup:prune', function () {
     $this->info("Expired setup records removed: {$challenges} sessions, {$codes} codes.");
 })->purpose('Remove expired private setup and verification state');
 Schedule::command('student-setup:prune')->hourly()->withoutOverlapping();
+
+Artisan::command('support:prune', function () {
+    $this->info(app(\App\Services\StaffSupport::class)->prune().' expired support conversations removed.');
+})->purpose('Remove support conversations closed for 90 days');
+Schedule::command('support:prune')->daily()->withoutOverlapping();
+
+Artisan::command('help:expire', function () {
+    $this->info(\Illuminate\Support\Facades\DB::table('help_conversations')->where('expires_at', '<=', now())->delete().' expired help sessions removed.');
+})->purpose('Erase expired session-only AI conversations');
+Schedule::command('help:expire')->everyFiveMinutes()->withoutOverlapping();

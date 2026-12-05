@@ -31,5 +31,8 @@
     <a class="skip-link" id="primarySkipLink" href="#portal-main">Skip to main content</a>
     @include('partials.portal')
     <div id="app"></div>
+    @if (auth()->check() || ($bootstrap['offlineShell'] ?? false))
+      @include('partials.reef-help')
+    @endif
   </body>
 </html>

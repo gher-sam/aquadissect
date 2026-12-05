@@ -37,6 +37,7 @@ import '../css/interface.css';
 import '../css/practice.css';
 import '../css/reef-quest.css';
 import '../css/reef-assessment.css';
+import '../css/reef-help.css';
 import { reefAssessmentSnapshot } from './portal/reefAssessment.js';
 import { setupMotionControls } from './motionPreferences.js';
 
@@ -74,6 +75,7 @@ app.innerHTML = `
         <section class="task-card" aria-labelledby="taskHeading"><div class="task-card__icon" aria-hidden="true"><i data-lucide="scan-search"></i></div><div><span class="task-label" id="taskHeading">Your task</span><p id="stepPrompt"></p></div></section>
         <div class="target-list" id="targetList" aria-live="polite"></div>
         <form class="quiz" id="quiz" hidden></form>
+        <button class="text-button" type="button" data-open-reef-help>Ask Reef Help</button>
         <button class="text-button notebook-entry" id="notebookButton" type="button" aria-label="Open observation notebook" hidden><i data-lucide="clipboard-list"></i><span>Open observation notebook</span></button>
         <div class="lesson-tip" id="lessonTip"><i data-lucide="info" aria-hidden="true"></i><p><strong>Educational visualization</strong><span id="lessonSafety">Follow instructor guidance and applicable laboratory safety rules.</span></p></div>
         <div class="lesson-actions">
@@ -121,6 +123,7 @@ const icons = { Archive, Calendar, Bell, ChartNoAxesCombined, ArrowLeft, ArrowRi
 const refreshIcons = () => createIcons({ icons, attrs: { 'stroke-width': 1.8, 'aria-hidden': 'true' } });
 Object.assign(icons, { Puzzle, Shell, SearchCheck, Network, Award, ArrowUpRight });
 setupMotionControls();
+if (document.querySelector('#reefHelp')) void import('./portal/reefHelp.js').then(({ setupReefHelp }) => setupReefHelp());
 document.addEventListener('aquadissect-refresh-icons', refreshIcons);
 const query = (selector) => document.querySelector(selector);
 const elements = {

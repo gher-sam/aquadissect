@@ -278,6 +278,7 @@ export function createModuleExperience(container, manifest, record, callbacks = 
     completionButton.textContent = completed.has(step.id) ? (index === steps.length - 1 ? 'Step viewed' : 'Continue') : 'Done — continue';
     if (!callbacks.onProgress) completionButton.textContent = index < steps.length - 1 ? 'Next step' : 'Preview finished';
     completionButton.disabled = step.id === 'tool-selection';
+    activitySlot.dataset.scoredToolActivity = String(step.id === 'tool-selection' && Boolean(callbacks.onProgress));
     activitySlot.innerHTML = step.id === 'tool-selection' ? activityMarkup(manifest.activity || {}) : '';
     renderCompletionNext();
     if (!callbacks.onProgress && activitySlot.querySelector('button[type="submit"]')) activitySlot.querySelector('button[type="submit"]').textContent = 'Preview activity';
