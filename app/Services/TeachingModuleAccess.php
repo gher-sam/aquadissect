@@ -68,7 +68,8 @@ class TeachingModuleAccess
             'reviewNotes' => $staffContent ? ($v->review_notes ?? '') : '', 'reviewEvidence' => $staffContent ? ($v->review_evidence ?? '') : '',
         ];
         if ($detail) {
-            $data['content'] = $author || $data['canReview'] ? $v->content : app(TeachingModuleContent::class)->learner($v->content);
+            $projection = app(TeachingModuleContent::class);
+            $data['content'] = $author || $data['canReview'] ? $projection->authoring($v->content) : $projection->learner($v->content);
         }
 
         return $data;

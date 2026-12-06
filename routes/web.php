@@ -111,6 +111,8 @@ Route::prefix('api')->group(function (): void {
             Route::get('/', [$controller, 'index']);
             Route::get('/{version}', [$controller, 'show'])->whereNumber('version');
             Route::get('/{version}/export/{format}', [$controller, 'export'])->whereNumber('version')->whereIn('format', ['pdf','docx','pptx'])->middleware('throttle:30,1,teaching-export');
+            Route::get('/{version}/visuals/{type}/{format}', [$controller,'visual'])->whereNumber('version')->whereIn('type',['mind-map','infographic'])->whereIn('format',['png','pdf'])->middleware('throttle:30,1,teaching-export');
+            Route::get('/{version}/teacher-report/{format}', [$controller,'teacherReport'])->whereNumber('version')->whereIn('format',['docx','pdf'])->middleware('role:instructor,admin','throttle:30,1,teaching-export');
             Route::middleware('role:instructor,admin')->group(function () use ($controller): void {
                 Route::post('/', [$controller, 'store']);
                 Route::post('/import', [$controller, 'previewImport'])->middleware('throttle:10,1,module-import');
@@ -206,6 +208,8 @@ Route::prefix('api')->group(function (): void {
             Route::get('/source-handover/preview', [SourceHandoverController::class, 'preview'])->middleware('throttle:60,1,source-preview');
             Route::get('/source-handover/download', [SourceHandoverController::class, 'download'])->middleware('throttle:6,1,source-zip');
             Route::get('/source-handover/file', [SourceHandoverController::class, 'file'])->middleware('throttle:30,1,source-file');
+            Route::get('/source-handover/diagram/{diagram}/{format}', [SourceHandoverController::class, 'diagram'])
+                ->whereIn('diagram', ['system', 'module-workflow'])->whereIn('format', ['png', 'pdf'])->middleware('throttle:12,1,source-diagram');
             Route::get('/pending-instructors', [AdminUserController::class, 'pending']);
             Route::get('/roster', [AdminRosterController::class, 'index']);
             Route::post('/offerings', [AdminRosterController::class, 'storeOffering']);

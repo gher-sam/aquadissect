@@ -10,6 +10,7 @@ class TeachingModuleContent
     private const DEFAULTS = [
         'title' => '', 'objectives' => [], 'sections' => [], 'activities' => [], 'references' => [],
         'teacherNotes' => '', 'simulation' => null, 'teacherVerdict' => '', 'aiAssisted' => [],
+        'mindMap' => null, 'infographic' => null, 'teacherReport' => null,
     ];
 
     public function normalize(array $input, array $existing = []): array
@@ -20,7 +21,8 @@ class TeachingModuleContent
             'content' => 'required|array:'.implode(',', array_keys(self::DEFAULTS)),
             'content.title' => 'required|string|max:200',
             'content.sections' => 'sometimes|array|list|max:50',
-            'content.sections.*' => 'required|array:heading,body,studentVisible,tables,images',
+            'content.sections.*' => 'required|array:id,heading,body,studentVisible,tables,images',
+            'content.sections.*.id' => ['sometimes', 'required', 'string', 'distinct:strict', TeachingModuleAssets::ID],
             'content.sections.*.heading' => 'required|string|max:200',
             'content.sections.*.body' => 'nullable|string|max:20000',
             'content.sections.*.studentVisible' => 'sometimes|boolean',
@@ -36,8 +38,8 @@ class TeachingModuleContent
             'content.sections.*.images.*.source' => 'nullable|string|max:500',
             'content.teacherNotes' => 'nullable|string|max:20000',
             'content.teacherVerdict' => 'nullable|string|max:20000',
-            'content.aiAssisted' => 'sometimes|array|list|max:4',
-            'content.aiAssisted.*' => 'required|string|distinct:strict|in:assist,draft,simulate,verdict',
+            'content.aiAssisted' => 'sometimes|array|list|max:7',
+            'content.aiAssisted.*' => 'required|string|distinct:strict|in:assist,draft,simulate,verdict,mindMap,infographic,teacherReport',
             'content.simulation' => 'nullable|array:title,nodes',
             'content.simulation.title' => 'required_with:content.simulation|string|max:200',
             'content.simulation.nodes' => 'required_with:content.simulation|array|list|max:20',
@@ -55,7 +57,7 @@ class TeachingModuleContent
             $rules["content.$key.*"] = 'required|string|max:2000';
         }
         Validator::make(['content' => $input], $rules)->validate();
-        $content = array_replace(self::DEFAULTS, $input);
+        $content = array_replace(self::DEFAULTS, array_intersect_key($existing, array_flip(['mindMap', 'infographic', 'teacherReport'])), $input);
         $content['teacherNotes'] ??= '';
         $content['teacherVerdict'] ??= '';
         $known = [];
@@ -112,13 +114,32 @@ class TeachingModuleContent
             unset($node, $nodes);
         }
 
+        TeachingModuleAssets::normalize($content, $existing);
+        $this->check(strlen(json_encode($content, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) <= 10 * 1024 * 1024,
+            'The combined module, visuals and teaching guide exceed the 10 MiB limit.');
+
         return $content;
+    }
+
+    public function authoring(array $content): array
+    {
+        $content['sections'] = TeachingModuleAssets::identify($content['sections'] ?? []);
+
+        return $content + ['mindMap' => null, 'infographic' => null, 'teacherReport' => null];
     }
 
     public function learner(array $content): array
     {
-        unset($content['teacherNotes'], $content['teacherVerdict'], $content['aiAssisted']);
-        $content['sections'] = array_values(array_filter($content['sections'], fn ($s) => $s['studentVisible']));
+        $content = $this->authoring($content);
+        unset($content['teacherNotes'], $content['teacherVerdict'], $content['aiAssisted'], $content['teacherReport']);
+        $sections = array_column($content['sections'], null, 'id');
+        foreach (TeachingModuleAssets::TYPES as $key) {
+            $v = $content[$key] ?? null;
+            if (! $v || ! ($v['studentVisible'] ?? false) || ! TeachingModuleAssets::publicSources($v, $sections)) {
+                unset($content[$key]);
+            }
+        }
+        $content['sections'] = array_values(array_filter($content['sections'], fn ($s) => $s['studentVisible'] ?? true));
 
         return $content;
     }

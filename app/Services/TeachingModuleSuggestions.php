@@ -4,7 +4,7 @@ namespace App\Services;
 
 class TeachingModuleSuggestions
 {
-    public const ACTIONS = ['assist', 'draft', 'simulate', 'verdict'];
+    public const ACTIONS = ['assist', 'draft', 'simulate', 'verdict', 'mindMap', 'infographic', 'teacherReport'];
 
     public function __construct(private TeachingAiProvider $provider) {}
 
@@ -25,6 +25,9 @@ class TeachingModuleSuggestions
             'draft' => 'Build a module with a title, learning objectives, explanatory sections and formative activities. Develop the notes into usable reading material. Each activity should tell students what to do in the virtual lesson.',
             'simulate' => 'Write a hypothetical branching virtual classroom exercise. Give the scenario a title and 2 to 4 decision nodes. Give every node a short prompt and 2 or 3 distinct choices with explanatory feedback. Use short IDs, begin at the first node, point only to later nodes, and make every node reachable. Use null to end a choice. Choices are ungraded. Only use consequences supported by the notes.',
             'verdict' => 'Prepare a teacher-only model debrief for a fictional learner response. Include a fictional example response, a proposed conclusion, and a rationale grounded in the supplied criteria. Label uncertainty when appropriate. Do not claim that an identifiable learner said anything, assign a score, or purport to make a faculty decision.',
+            'mindMap' => 'Organize concepts from the reviewed excerpts as a mind map. Return one root with parentId null. Give each branch a unique short identifier using ASCII letters, digits, underscore or hyphen. Set each other parentId to an earlier branch ID. Use at most five levels. Give each branch a concise name and one sentence explaining its relationship to its parent.',
+            'infographic' => 'Plan a learning infographic that presents the supplied steps or takeaways in order. Write a short heading, a concrete explanation and a caption for each panel. Use only the reviewed teaching text. Do not claim to have seen an image or invent attribution.',
+            'teacherReport' => 'Write a private teacher facilitation guide for this module. Organize the actual supplied material under relevant headings: Learning objectives, Teaching sequence, Materials, Learning activities, Simulation branches and feedback, Facilitation notes, Fictional teacher verdict, References. Include only guidance supported by the excerpts. Treat verdicts as fictional examples. Never invent supplies, sources, student responses, a grade, results or faculty approval.',
         };
         $schema = $this->object(['suggestion' => ['anyOf' => [$this->shape($action, provider: true), ['type' => 'null']]]]);
         $output = $this->provider->propose('module_'.$action, $schema, $instructions."\n".$task, $material, 4200);
@@ -36,6 +39,9 @@ class TeachingModuleSuggestions
             return ['suggestion' => null];
         }
         if (! $this->matches($value, $this->shape($action)) || ($action === 'simulate' && ! $this->forwardBranches($value->nodes))) {
+            return null;
+        }
+        if ($action === 'mindMap' && ! $this->validMindMap($value->nodes)) {
             return null;
         }
         if ($action === 'verdict') {
@@ -71,6 +77,21 @@ class TeachingModuleSuggestions
                 ]), 2, 4),
             ]),
             'verdict' => $this->object(['example' => $string(2500), 'conclusion' => $string(2000), 'rationale' => $string(4000)]),
+            'mindMap' => $this->object([
+                'title' => $string(160),
+                'nodes' => $items($this->object([
+                    'id' => $string(64), 'parentId' => $string(64, nullable: true),
+                    'label' => $string(100), 'detail' => $string(300),
+                ]), 1, 20),
+            ]),
+            'infographic' => $this->object([
+                'title' => $string(160),
+                'blocks' => $items($this->object(['heading' => $string(100), 'body' => $string(500), 'caption' => $string(250)]), 1, 12),
+            ]),
+            'teacherReport' => $this->object([
+                'title' => $string(200),
+                'sections' => $items($this->object(['heading' => $string(120), 'body' => $string(8000)]), 1, 8),
+            ]),
         };
     }
 
@@ -109,6 +130,26 @@ class TeachingModuleSuggestions
                 return false;
             }
         }
+        return true;
+    }
+
+    private function validMindMap(array $nodes): bool
+    {
+        $depths = [];
+        foreach ($nodes as $index => $node) {
+            if (! preg_match('/^[A-Za-z0-9_-]+$/D', $node->id) || isset($depths[$node->id])) {
+                return false;
+            }
+            if (($index === 0) !== ($node->parentId === null)) {
+                return false;
+            }
+            $depth = $node->parentId === null ? 1 : ($depths[$node->parentId] ?? 5) + 1;
+            if ($depth > 5) {
+                return false;
+            }
+            $depths[$node->id] = $depth;
+        }
+
         return true;
     }
 

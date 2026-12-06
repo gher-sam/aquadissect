@@ -8,7 +8,7 @@
       <tr><th scope="row">Class events</th><td>View enrolled sections</td><td>Manage assigned sections</td><td>View all sections</td><td>Manage all sections</td></tr>
       <tr><th scope="row">Learning reports</th><td>Own progress only</td><td>Assigned sections</td><td>All MB 304L sections</td><td>Institutional records</td></tr>
       <tr><th scope="row">Content decisions</th><td>No management access</td><td>Submit and independently review</td><td>Independently review; no publication</td><td>Publish after required approval</td></tr>
-      <tr><th scope="row">Source Structure</th><td>No access</td><td>No access</td><td>No access</td><td>Authorized source access</td></tr>
+      <tr><th scope="row">Source Code Structure</th><td>No access</td><td>No access</td><td>No access</td><td>Authorized source access</td></tr>
     </tbody></table>
   </div>
   @if(auth()->user()?->isAdministrator())

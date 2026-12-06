@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'aquadissect-shell-v36';
+const SHELL_CACHE = 'aquadissect-shell-v37';
 // Refresh the lesson interface while retaining account-bound media and queued work.
 const SHELL_CACHE_PREFIX = 'aquadissect-shell-';
 const scopeUrl = new URL(self.registration.scope);

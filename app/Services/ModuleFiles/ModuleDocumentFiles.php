@@ -2,6 +2,8 @@
 
 namespace App\Services\ModuleFiles;
 
+use App\Services\DiagramRenderer;
+use App\Services\TeachingModuleAssets;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\UploadedFile;
@@ -100,6 +102,41 @@ final class ModuleDocumentFiles
     {
         abort_unless(in_array($format, ['docx', 'pdf', 'pptx'], true), 404);
         $document = $this->projection($canonical);
+
+        return $this->deliver($document, $format);
+    }
+
+    public function visual(array $module, string $type, string $format): Response
+    {
+        abort_unless(in_array($format, ['png', 'pdf'], true), 404);
+        $diagram = ModuleVisualDocument::diagram($module, $type);
+        if ($format === 'png') {
+            $filename = (Str::limit(Str::slug($diagram['title']), 70, '') ?: $type).'-'.($module['edition'] ?? 'student').'.png';
+
+            return response((new DiagramRenderer)->png($diagram), 200, ['Content-Type' => 'image/png',
+                'Content-Disposition' => 'attachment; filename="'.$filename.'"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        }
+
+        return $this->deliver(['title' => $diagram['title'], 'version' => (string) ($module['version'] ?? ''), 'status' => $module['status'] ?? '',
+            'edition' => $module['edition'] ?? 'student', 'category' => $type === 'mind-map' ? 'Mind map' : 'Infographic',
+            'blocks' => ModuleVisualDocument::blocks($diagram, true)], $format);
+    }
+
+    public function teacherReport(array $module, string $format): Response
+    {
+        abort_unless(($module['edition'] ?? '') === 'teacher' && in_array($format, ['docx', 'pdf'], true), 403);
+        $report = $module['teacherReport'] ?? TeachingModuleAssets::guide($module);
+        $blocks = [['heading' => 'Module', 'body' => $module['title']]];
+        foreach ($report['sections'] as $section) {
+            $blocks[] = ['heading' => $section['heading'], 'body' => $section['body'] ?? ''];
+        }
+
+        return $this->deliver(['title' => $report['title'], 'version' => (string) ($module['version'] ?? ''), 'status' => $module['status'] ?? '',
+            'edition' => 'teacher', 'blocks' => $blocks, 'category' => 'Teacher’s Detailed Report'], $format);
+    }
+
+    private function deliver(array $document, string $format): Response
+    {
         $slug = Str::limit(Str::slug($document['title']), 80, '') ?: 'learning-module';
         $edition = $document['edition'];
         $filename = $slug.($document['version'] !== '' ? '-'.Str::slug($document['version']) : '').($edition !== '' ? '-'.$edition : '').'.'.$format;
@@ -152,6 +189,16 @@ final class ModuleDocumentFiles
                 $figures[] = ['dataUrl' => $url, 'width' => $size[0], 'height' => $size[1], 'caption' => $image['caption'] ?? '', 'source' => $image['source'] ?? ''];
             }
             $blocks[] = ['heading' => $section['heading'], 'body' => $section['body'] ?? '', 'tables' => $section['tables'] ?? [], 'images' => $figures];
+        }
+        foreach (TeachingModuleAssets::TYPES as $type => $key) {
+            if (empty($module[$key])) {
+                continue;
+            }
+            if (($module['edition'] ?? 'student') !== 'teacher' &&
+                (empty($module[$key]['studentVisible']) || ! TeachingModuleAssets::publicSources($module[$key], array_column(TeachingModuleAssets::identify($module['sections'] ?? []), null, 'id')))) {
+                continue;
+            }
+            array_push($blocks, ...ModuleVisualDocument::blocks(ModuleVisualDocument::diagram($module, $type)));
         }
         if ($module['activities'] ?? []) {
             $blocks[] = ['heading' => 'Learning activities', 'body' => $list($module['activities'])];
@@ -248,7 +295,7 @@ final class ModuleDocumentFiles
             $word->addTitleStyle(1, ['size' => 24, 'color' => '18384A', 'bold' => true], ['spaceAfter' => 160, 'keepNext' => true]);
             $word->addTitleStyle(2, ['size' => 16, 'color' => '145A70', 'bold' => true], ['spaceBefore' => 170, 'spaceAfter' => 80, 'keepNext' => true]);
             $page = $word->addSection(['paperSize' => 'A4', 'marginLeft' => 1100, 'marginRight' => 1100, 'marginTop' => 1000, 'marginBottom' => 1000]);
-            $page->addHeader()->addText('AquaDissect    /    Learning module', ['size' => 10, 'color' => '455968']);
+            $page->addHeader()->addText('AquaDissect    /    '.($document['category'] ?? 'Learning module'), ['size' => 10, 'color' => '455968']);
             $page->addFooter()->addPreserveText('{PAGE} / {NUMPAGES}', ['size' => 10], ['alignment' => 'right']);
             $page->addTitle($document['title'], 1);
             $page->addText(trim(implode('   ', array_filter([$document['edition'] !== '' ? 'AquaDissect '.$document['edition'].' edition' : '',

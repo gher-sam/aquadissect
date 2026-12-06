@@ -15,13 +15,33 @@ class SourceRelease
 
     public function directory(): string { return storage_path('app/private/source-handover'); }
 
-    public function manifest(): array
+    public function manifest(?string $expectedRevision = null): array
     {
         $path = $this->directory().'/current.json';
         abort_unless(is_file($path), 503, 'The source release is not prepared yet. Please try again after deployment completes.');
         $data = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
         abort_unless(preg_match('/^[a-f0-9]{40}$/D', $data['revision'] ?? ''), 503);
+        abort_if($expectedRevision !== null && $expectedRevision !== $data['revision'], 409, 'A newer source release is available. Refresh the source map.');
         return $data;
+    }
+
+    /** The catalog and every linked entrypoint must come from the same prepared archive. */
+    public function diagrams(ZipArchive $zip, array $files): array
+    {
+        $raw = $zip->getFromName('resources/handover/components.json');
+        if ($raw === false) {
+            return [];
+        }
+        $catalog = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $approved = array_column($files, 'path', 'path');
+        foreach ($catalog as &$diagram) {
+            foreach ($diagram['items'] as &$item) {
+                $item['files'] = array_values(array_filter($item['files'], fn ($path) => isset($approved[$path]) && self::allowed($path)));
+            }
+            unset($item);
+        }
+        unset($diagram);
+        return $catalog;
     }
 
     public function archive(array $manifest): string

@@ -1,6 +1,7 @@
 import { escapeHtml as e } from './format.js';
 import { blankSection, renderModuleReader } from './teachingModuleReader.js';
 import { signOutPending } from './sessionAccess.js';
+import { materialNames, sectionIds } from './teachingModuleMaterials.js';
 
 const btn = (action, label) =>
     `<button type="button" class="portal-secondary" data-action="${action}">${label}</button>`;
@@ -82,6 +83,9 @@ function scenarioView(sim) {
 
 export function mountModuleEditor(host, { content, record, imported, onSave, onCancel }) {
     const data = structuredClone(content);
+    data.sections = sectionIds(data);
+    const savedSections = record ? sectionIds(record.content) : [];
+    const changedSources = new Set();
     let token = 0,
         changed = Boolean(imported),
         busy = false,
@@ -109,7 +113,39 @@ export function mountModuleEditor(host, { content, record, imported, onSave, onC
             errors().focus();
         }
     };
+    function canShare(visual) {
+        return visual?.sourceSectionIds?.length && visual.sourceSectionIds.every(id =>
+            !changedSources.has(id) && savedSections.some(s => s.id === id && s.studentVisible !== false)
+            && data.sections.some(s => s.id === id && s.studentVisible !== false));
+    }
+    function refreshVisibility() {
+        for (const kind of ['mindMap','infographic']) {
+            const control = host.querySelector('[data-share-material="' + kind + '"]');
+            if (!canShare(data[kind])) {
+                if (data[kind]) data[kind].studentVisible = false;
+                if (control) { control.checked = false; control.disabled = true; }
+            }
+        }
+    }
+    function materialFields() {
+        return '<section class="tm-block"><h3>Teaching materials</h3>'
+            + (!record ? '<p>Save the module, then open Edit draft to generate material from that version.</p>' : '')
+            + Object.entries(materialNames).map(([kind, label]) => {
+                const item = data[kind];
+                return '<fieldset data-material-kind="' + kind + '"><legend>' + label + '</legend>'
+                    + (item ? '<p>' + e(item.title) + '</p>' : '')
+                    + (kind === 'teacherReport' ? '<p class="tm-note">Teacher edition only.</p>' :
+                        item ? '<label class="tm-check"><input type="checkbox" data-share-material="' + kind + '"'
+                            + (item.studentVisible && canShare(item) ? ' checked' : '') + (canShare(item) ? '' : ' disabled')
+                            + '> Include ' + label.toLowerCase() + ' in the student edition</label>'
+                            + (!canShare(item) ? '<p class="tm-note">Use saved, learner-visible source sections to share this visual.</p>' : '') : '')
+                    + '<div class="tm-actions"><button type="button" class="portal-secondary" data-action="material"'
+                    + (!record ? ' disabled' : '') + '>' + (item ? 'Edit ' : 'Generate ') + label.toLowerCase() + '</button>'
+                    + (item ? btn('remove-material','Remove ' + label.toLowerCase()) : '') + '</div></fieldset>';
+            }).join('') + '</section>';
+    }
     function paint() {
+        refreshVisibility();
         host.innerHTML = `<form data-tm-editor class="tm-editor"><header class="tm-editor-header"><div><h2>${record ? 'Edit draft' : imported ? 'Review imported module' : 'New teaching module'}</h2>${record ? `<p>Version ${e(record.version)} · draft</p>` : ''}</div>
       <div class="tm-actions">${btn('preview', 'Student preview')}<button class="portal-primary" type="submit">Save draft</button>${btn('cancel', 'Back to modules')}</div></header>
       <div data-tm-error role="alert" tabindex="-1"></div>
@@ -127,6 +163,7 @@ export function mountModuleEditor(host, { content, record, imported, onSave, onC
       <section class="tm-block"><h3>Learning activities</h3>${textArea('Activities (one per line)', 'activities', (data.activities || []).join('\n'))}
       <h4>Ungraded simulation</h4>${scenarioView(data.simulation)}</section>
       <div class="tm-block">${textArea('References (one per line)', 'references', (data.references || []).join('\n'))}</div>
+      ${materialFields()}
       <section class="tm-block"><h3>Teacher edition</h3>${textArea('Private teaching notes', 'teacherNotes', data.teacherNotes)}
       ${textArea('Teacher verdict for a fictional response', 'teacherVerdict', data.teacherVerdict)}${btn('verdict', 'Draft teacher verdict with AI')}
       ${data.aiAssisted?.length ? `<p class="tm-note">Accepted AI assistance: ${data.aiAssisted.map(e).join(', ')}</p>` : ''}</section>
@@ -146,6 +183,12 @@ export function mountModuleEditor(host, { content, record, imported, onSave, onC
             importConfirmed = el.checked;
             return;
         }
+        if (el.dataset.shareMaterial) {
+            const visual = data[el.dataset.shareMaterial];
+            if (visual) visual.studentVisible = Boolean(el.checked && canShare(visual));
+            touch();
+            return;
+        }
         const n = position(el, '[data-node]', 'node'),
             b = position(el, '[data-branch]', 'branch');
         if (el.matches('[data-cell]'))
@@ -157,6 +200,10 @@ export function mountModuleEditor(host, { content, record, imported, onSave, onC
         else if (n >= 0) data.simulation.nodes[n][key] = el.value;
         else if (el.closest('[data-simulation]')) data.simulation[key] = el.value;
         else data[key] = ['objectives', 'activities', 'references'].includes(key) ? lines(el.value) : el.value;
+        if (i >= 0) {
+            changedSources.add(data.sections[i].id);
+            refreshVisibility();
+        }
         touch();
     };
     host.onchange = async (ev) => {
@@ -172,6 +219,7 @@ export function mountModuleEditor(host, { content, record, imported, onSave, onC
         reader.onload = () => {
             if (closed || busy || !data.sections.includes(section) || signOutPending()) return;
             section.images.push({ data: reader.result, caption: '', source: '' });
+            changedSources.add(section.id);
             touch();
             paint();
         };
@@ -218,6 +266,7 @@ export function mountModuleEditor(host, { content, record, imported, onSave, onC
                 if (closed || busy || signOutPending()) return;
                 if (action === 'assist')
                     section.body = section.body.slice(0, from) + value + section.body.slice(to);
+                if (action === 'assist') changedSources.add(section.id);
                 if (action === 'draft') {
                     if (value.title) data.title = value.title;
                     for (const key of ['objectives', 'activities'])
@@ -259,6 +308,31 @@ export function mountModuleEditor(host, { content, record, imported, onSave, onC
         const n = position(button, '[data-node]', 'node'),
             b = position(button, '[data-branch]', 'branch'),
             node = data.simulation?.nodes[n];
+        if (action === 'material' || action === 'remove-material') {
+            const kind = button.closest('[data-material-kind]').dataset.materialKind;
+            if (action === 'remove-material') {
+                if (window.confirm('Remove ' + materialNames[kind] + ' from this working draft?')) {
+                    data[kind] = null;
+                    data.aiAssisted = (data.aiAssisted || []).filter(action => action !== kind);
+                    touch(); paint();
+                }
+                return;
+            }
+            const revision = token;
+            const { openMaterialDialog } = await import('./teachingModuleMaterialDialog.js');
+            if (closed || !record || !button.isConnected) return;
+            openMaterialDialog({kind, saved: record.content, existing: data[kind], launcher: button,
+                current: () => !closed && !busy && revision === token && button.isConnected,
+                onAccept: (value, aiUsed) => {
+                    data[kind] = value;
+                    if (aiUsed) data.aiAssisted = [...new Set([...(data.aiAssisted || []), kind])];
+                    if (aiUsed === false) data.aiAssisted = (data.aiAssisted || []).filter(action => action !== kind);
+                    touch(); paint();
+                    host.querySelector('[data-material-kind="' + kind + '"] [data-action="material"]')?.focus();
+                },
+            });
+            return;
+        }
         if (['assist', 'assist-section', 'draft', 'simulate', 'verdict'].includes(action)) {
             try {
                 await ai(action === 'assist-section' ? 'assist' : action, button, i, action === 'assist-section');
@@ -350,6 +424,7 @@ export function mountModuleEditor(host, { content, record, imported, onSave, onC
             default:
                 return;
         }
+        if (sec && !['up','down'].includes(action)) changedSources.add(sec.id);
         touch();
         paint();
     };

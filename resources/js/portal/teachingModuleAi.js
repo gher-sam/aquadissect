@@ -6,6 +6,9 @@ const titles = {
   draft: 'Draft a learning module',
   simulate: 'Create a practice simulation',
   verdict: 'Draft a teacher verdict',
+  mindMap: 'Draft a mind map',
+  infographic: 'Draft an infographic',
+  teacherReport: 'Draft a private teacher report',
 };
 
 function node(tag, text) {
@@ -124,7 +127,7 @@ function simulationReview(container, proposal) {
 }
 
 /** The editor owns the accepted copy. Opening or closing this dialog never saves a module. */
-export function openTeachingModuleAi({ action, objective = '', notes = '', sourceText = '', revision, getRevision, onAccept, launcher }) {
+export function openTeachingModuleAi({ action, objective = '', notes = '', sourceText = '', revision, getRevision, onAccept, launcher, reviewSuggestion }) {
   if (!Object.hasOwn(titles, action) || signOutPending()) return;
   const dialog = node('dialog');
   dialog.className = 'guided-wording-helper guided-reading-dialog';
@@ -208,14 +211,17 @@ export function openTeachingModuleAi({ action, objective = '', notes = '', sourc
       if (!current()) { stale(); return; }
       const proposal = get('[data-proposal]');
       proposal.replaceChildren();
-      if (action === 'draft') readSuggestion = draftReview(proposal, result.suggestion);
+      if (reviewSuggestion) readSuggestion = reviewSuggestion(proposal, result.suggestion);
+      else if (action === 'draft') readSuggestion = draftReview(proposal, result.suggestion);
       else if (action === 'simulate') readSuggestion = simulationReview(proposal, result.suggestion);
       else {
         const text = field(proposal, action === 'verdict' ? 'Teacher-only fictional debrief' : 'Revised wording', result.suggestion,20000,8);
         readSuggestion = () => readField(text);
       }
       confirm.hidden = true; review.hidden = false;
-      status.textContent = 'Edit the suggestion before accepting it. Your module has not been changed.';
+      status.textContent = reviewSuggestion
+        ? 'Review this proposal, then choose Use reviewed suggestion to open it for editing.'
+        : 'Edit the suggestion before accepting it. Your module has not been changed.';
       review.querySelector('h3').focus();
     } catch (error) {
       if (dialog.open && !abort.signal.aborted) status.textContent = error.status === 429

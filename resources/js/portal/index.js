@@ -79,7 +79,7 @@ const dashboardCopy = {
 const pageLabels = {
   'teaching-modules': 'Teaching modules',
   support: 'Staff support', records: 'Manage records',
-  'source-handover': 'Source Structure',
+  'source-handover': 'Source Code Structure',
   calendar: 'Calendar', notifications: 'Notifications', reports: 'Learning reports',
   home: 'Home', library: 'Species lessons', classes: 'Class sections', roster: 'People & sections', assignments: 'Class activities',
   safety: 'Safety & Tools', downloads: 'Offline access', manager: 'Species content', 'prompt-studio': 'Create media prompts', access: 'Account roles', about: 'Help & guide',

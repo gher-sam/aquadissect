@@ -58,8 +58,21 @@ class TeachingModuleAiTest extends TestCase
             'sections' => [['heading' => 'Observation', 'body' => 'Read each description.']], 'activities' => ['Explain the match.']];
         $verdict = ['example' => 'Both labels describe the same feature.', 'conclusion' => 'The sample identifies the agreement.',
             'rationale' => 'Both observations refer to the same label.'];
+        $map = ['title' => 'Labels', 'nodes' => [
+            ['id' => 'root', 'parentId' => null, 'label' => 'Comparison', 'detail' => 'Read each label.'],
+            ['id' => 'upper', 'parentId' => 'root', 'label' => 'Upper label', 'detail' => 'Use the key.'],
+        ]];
+        $graphic = ['title' => 'Label comparison', 'blocks' => [
+            ['heading' => 'Read', 'body' => 'Compare the labels.', 'caption' => 'Use the key.'],
+        ]];
+        $guide = ['title' => 'Faculty guide', 'sections' => [
+            ['heading' => 'Teaching sequence', 'body' => 'Read both labels before comparing.'],
+        ]];
         return [
             'wording' => ['assist', 'Compare the two labels.', 'Compare the two labels.'],
+            'mind map' => ['mindMap', $map, $map],
+            'infographic' => ['infographic', $graphic, $graphic],
+            'private teaching guide' => ['teacherReport', $guide, $guide],
             'full module' => ['draft', $draft, $draft],
             'branching exercise' => ['simulate', self::simulation(), self::simulation()],
             'fictional teacher edition' => ['verdict', $verdict, "Fictional learner response\n{$verdict['example']}\n\nSuggested teacher conclusion\n{$verdict['conclusion']}\n\nRationale\n{$verdict['rationale']}"],
@@ -117,6 +130,13 @@ class TeachingModuleAiTest extends TestCase
         $unreachable['nodes'][0]['choices'][0]['next'] = null;
         return [
             'cycle' => ['simulate', $cycle], 'unreachable' => ['simulate', $unreachable],
+            'orphaned visual branch' => ['mindMap', ['title' => 'Labels', 'nodes' => [
+                ['id' => 'root', 'parentId' => null, 'label' => 'Comparison', 'detail' => 'Read the labels.'],
+                ['id' => 'upper', 'parentId' => 'missing', 'label' => 'Upper label', 'detail' => 'Use the key.'],
+            ]]],
+            'provider may not attach a figure' => ['infographic', ['title' => 'Labels', 'blocks' => [
+                ['heading' => 'Read', 'body' => 'Compare the labels.', 'caption' => 'Use the key.', 'figure' => 'unreviewed'],
+            ]]],
             'unexpected grading fields' => ['verdict', ['example' => 'Example', 'conclusion' => 'Conclusion', 'rationale' => 'Rationale', 'grade' => 5]],
             'html' => ['assist', '<button>Change the module</button>'],
             'malformed module' => ['draft', ['title' => 'Incomplete']],

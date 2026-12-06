@@ -208,6 +208,7 @@ export function mountTeachingModules(host, role) {
                 m.content,
                 (teacher && host.querySelector('[data-edition]').value === 'teacher') ||
                     host.querySelector('[data-private-review]')?.checked,
+                {teacherEdition: teacher && host.querySelector('[data-edition]').value === 'teacher'},
             );
         render();
         note(message);
@@ -267,7 +268,12 @@ export function mountTeachingModules(host, role) {
             if (b.dataset.format) {
                 const format = b.dataset.format,
                     edition = host.querySelector('[data-edition]').value;
-                const url = `${base}/${m.id}/export/${format}?edition=${edition}`;
+                const material = b.dataset.materialDownload;
+                const visual = {mindMap:'mind-map', infographic:'infographic'}[material];
+                const endpoint = visual ? `visuals/${visual}/${format}?edition=${edition}`
+                    : material === 'teacherReport' ? `teacher-report/${format}`
+                    : `export/${format}?edition=${edition}`;
+                const url = `${base}/${m.id}/${endpoint}`;
                 void safe(b, async () => {
                     if (format === 'pptx') {
                         const tag = generation;
@@ -300,7 +306,7 @@ export function mountTeachingModules(host, role) {
                             String(m.title)
                                 .replace(/[^a-z0-9 -]+/gi, '')
                                 .slice(0, 70) || 'Module'
-                        }-v${m.version}-${edition}.${format}`;
+                        }-v${m.version}-${material || edition}.${format}`;
                         document.body.append(a);
                         a.click();
                         a.remove();

@@ -1,7 +1,8 @@
 import { escapeHtml as e } from './format.js';
+import { isVisibleVisual, materialContent, materialNames, newMaterialId, sectionIds } from './teachingModuleMaterials.js';
 
 export function blankSection() {
-    return { heading: '', body: '', studentVisible: true, images: [], tables: [] };
+    return { id: newMaterialId('section'), heading: '', body: '', studentVisible: true, images: [], tables: [] };
 }
 
 export function blankModule() {
@@ -15,6 +16,9 @@ export function blankModule() {
         teacherVerdict: '',
         simulation: null,
         aiAssisted: [],
+        mindMap: null,
+        infographic: null,
+        teacherReport: null,
     };
 }
 
@@ -34,8 +38,22 @@ function figure(image) {
     return `<figure><img src="${e(image.data)}" alt="${e(image.caption || 'Module illustration')}"><figcaption>${e(image.caption || '')}${image.source ? `<small>Source: ${e(image.source)}</small>` : ''}</figcaption></figure>`;
 }
 
-export function renderModuleReader(root, content, teacher = false) {
-    const sections = (content.sections || []).filter((s) => teacher || s.studentVisible !== false);
+export function renderModuleReader(root, content, teacher = false, downloads = null) {
+    const sections = sectionIds(content).filter((s) => teacher || s.studentVisible !== false);
+    const materials = Object.entries(materialNames).map(([kind, label]) => {
+        const item = content[kind];
+        if (!item && kind === 'teacherReport' && teacher && downloads?.teacherEdition) {
+            return '<section><h3>' + label + '</h3><p>Download a private guide prepared from this saved version.</p>'
+                + '<div class="tm-actions">' + ['docx','pdf'].map(format => '<button type="button" class="portal-secondary" data-material-download="teacherReport" data-format="' + format
+                    + '">Download teacher’s detailed report ' + format.toUpperCase() + '</button>').join('') + '</div></section>';
+        }
+        if (!item || (!teacher && (kind === 'teacherReport' || !isVisibleVisual(item, sections)))) return '';
+        const permitted = downloads && (kind === 'teacherReport' ? downloads.teacherEdition : downloads.teacherEdition || isVisibleVisual(item, sections));
+        const formats = kind === 'teacherReport' ? ['docx','pdf'] : ['png','pdf'];
+        return materialContent(kind, item, sections) + (permitted ? '<div class="tm-actions">' + formats.map(format =>
+            '<button type="button" class="portal-secondary" data-material-download="' + kind + '" data-format="' + format + '">Download '
+                + label.toLowerCase() + ' ' + format.toUpperCase() + '</button>').join('') + '</div>' : '');
+    }).join('');
     root.innerHTML = `<article class="tm-paper"><h2>${e(content.title || 'Untitled module')}</h2>
     ${list('Learning objectives', content.objectives)}
     ${sections
@@ -50,6 +68,7 @@ export function renderModuleReader(root, content, teacher = false) {
     ${list('Activities', content.activities)}
     ${content.simulation?.nodes?.length ? '<section class="tm-practice" data-tm-practice></section>' : ''}
     ${list('References', content.references)}
+    ${materials}
     ${teacher && content.teacherNotes ? `<section><h3>Private teaching notes</h3>${paragraphs(content.teacherNotes)}</section>` : ''}
     ${teacher && content.teacherVerdict ? `<section><h3>Teacher verdict for a fictional response</h3>${paragraphs(content.teacherVerdict)}</section>` : ''}</article>`;
     const area = root.querySelector('[data-tm-practice]');

@@ -7,6 +7,7 @@ import githubLogo from '../../css/product-logos/github.svg';
 import hostingerLogo from '../../css/product-logos/hostinger.svg';
 import aaPanelLogo from '../../css/product-logos/aapanel.png';
 import { animateSourceTimeline } from './sourceTimeline.js';
+import { bindSourceComponentMap, sourceComponentMap } from './sourceComponentMap.js';
 
 const iconSet = { ChevronRight, File, Folder, FolderOpen, Search, X };
 const refreshIcons = root => createIcons({
@@ -85,7 +86,11 @@ function makeTree(files) {
 export async function sourceHandover(root) {
   root._sourceHandoverCleanup?.();
   const release = await request('/api/admin/source-handover');
-  const endpoint = path => appUrl(`/api/admin/source-handover/${path}`);
+  const endpoint = (action, path) => {
+    const params = new URLSearchParams({ revision: release.revision });
+    if (path) params.set('path', path);
+    return appUrl(`/api/admin/source-handover/${action}?${params}`);
+  };
   const files = [...release.files].sort((left, right) => naturalSort.compare(left.path, right.path));
   const fileByPath = new Map(files.map(file => [file.path, file]));
   const hierarchy = makeTree(files);
@@ -103,6 +108,15 @@ export async function sourceHandover(root) {
   const reducedMotion = motionPreferenceQuery();
 
   root.innerHTML = `
+    <section class="workspace-panel">
+      <div class="workspace-toolbar">
+        <div><h2>Release ${e(release.revision.slice(0, 12))}</h2><p>${files.length} files · ${e(formatSize(release.bytes))} · Prepared ${e(new Date(release.preparedAt).toLocaleString())}</p></div>
+        <a class="btn btn-primary" data-release-download download="AquaDissect-source-${e(release.revision.slice(0,12))}.zip" href="${e(endpoint('download'))}">Download source ZIP</a>
+      </div>
+      <div class="sc-release-message" role="status" data-release-message></div>
+      <button class="btn btn-outline-primary" type="button" data-refresh-release hidden>Refresh source map</button>
+    </section>
+    ${sourceComponentMap(release, endpoint)}
     <figure class="workspace-panel source-delivery" aria-labelledby="sourceDeliveryTitle" aria-describedby="sourceDeliveryCaption">
       <header class="source-delivery-heading"><span class="portal-kicker">From code to website</span><h2 id="sourceDeliveryTitle">How AquaDissect reaches the web</h2><p>Follow the tools used to prepare, store, host, and publish the application.</p></header>
       <ol class="source-delivery-flow" role="list">
@@ -113,12 +127,6 @@ export async function sourceHandover(root) {
       </ol>
       <figcaption id="sourceDeliveryCaption"><strong>Result: AquaDissect online</strong><span>A GitHub update triggers the deployment script on the Hostinger server. The script prepares the new release; aaPanel manages the hosting environment on the same server.</span></figcaption>
     </figure>
-    <section class="workspace-panel">
-      <div class="workspace-toolbar">
-        <div><h2>Release ${e(release.revision.slice(0, 12))}</h2><p>${files.length} files · ${e(formatSize(release.bytes))} · Prepared ${e(new Date(release.preparedAt).toLocaleString())}</p></div>
-        <a class="btn btn-primary" href="${endpoint('download')}">Download source ZIP</a>
-      </div>
-    </section>
     <section class="workspace-panel source-browser">
       <div class="source-tree-pane" id="sourceFileBrowser">
         <div class="source-tree-header">
@@ -136,7 +144,7 @@ export async function sourceHandover(root) {
       </div>
       <div class="source-preview" id="sourcePreview" aria-busy="false">
         <button class="source-back-to-files" type="button" data-back-to-files hidden><span aria-hidden="true">←</span> Back to files</button>
-        <div class="source-preview-header"><div><h2 id="sourcePreviewHeading">File preview</h2><p class="source-preview-path" id="sourcePath">Select a file from the tree.</p><p class="source-preview-meta" id="sourceFileMeta"></p></div><a id="sourceFileDownload" class="btn btn-outline-primary" hidden>Download file</a></div>
+        <div class="source-preview-header"><div><h2 id="sourcePreviewHeading">File preview</h2><p class="source-preview-path" id="sourcePath">Select a file from the tree.</p><p class="source-preview-meta" id="sourceFileMeta"></p></div><a id="sourceFileDownload" class="btn btn-outline-primary" data-release-download hidden>Download file</a></div>
         <p class="source-preview-status" id="sourcePreviewStatus" role="status" aria-live="polite" aria-atomic="true">Expand a folder to browse. Text previews are read only.</p>
         <div class="source-preview-empty"><div><i data-lucide="file" aria-hidden="true"></i><strong>Select a file to preview</strong><p>Choose a text file from the tree. The source remains read only.</p></div></div>
         <pre class="source-preview-code" tabindex="0" aria-label="Read-only source preview" hidden><code id="sourceCode"></code></pre>
@@ -159,6 +167,41 @@ export async function sourceHandover(root) {
   const download = root.querySelector('#sourceFileDownload');
   const backButton = root.querySelector('[data-back-to-files]');
   const sourceBrowser = preview.closest('.source-browser');
+  const message = root.querySelector('[data-release-message]');
+  const refresh = root.querySelector('[data-refresh-release]');
+  const sourceRequests = new AbortController();
+  const notifyChange = () => {
+    message.textContent = 'A newer release is ready. Refresh to open its source map and downloads.';
+    refresh.hidden = false;
+    refresh.focus();
+  };
+  refresh.addEventListener('click', async () => {
+    refresh.disabled = true;
+    try { await sourceHandover(root); }
+    catch { refresh.disabled = false; message.textContent = 'The source release could not be loaded. Try refreshing again.'; }
+  });
+  const downloadRelease = async event => {
+    const link = event.target.closest('a[data-release-download]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (link.getAttribute('aria-busy') === 'true') return;
+    link.setAttribute('aria-busy', 'true');
+    try {
+      const response = await fetch(link.href, { credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json, application/octet-stream'}, signal: sourceRequests.signal });
+      if (response.status === 409) { notifyChange(); return; }
+      if (response.status === 401 || response.status === 419) { window.location.assign(appUrl('/login')); return; }
+      if (!response.ok || response.redirected || !response.headers.get('Content-Disposition')?.includes('attachment')) throw new Error();
+      const url = URL.createObjectURL(await response.blob());
+      if (link.isConnected && !sourceRequests.signal.aborted) {
+        const save = document.createElement('a');
+        save.href = url; save.download = link.download; document.body.append(save); save.click(); save.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (error) {
+      if (error.name !== 'AbortError') message.textContent = 'Download unavailable. Reload the source page and check your access.';
+    } finally { link.removeAttribute('aria-busy'); }
+  };
+  root.addEventListener('click', downloadRelease);
   refreshIcons(root);
 
   const expansionState = () => query ? filterExpanded : expanded;
@@ -251,7 +294,7 @@ export async function sourceHandover(root) {
     previewPath.textContent = path;
     previewMeta.textContent = `${fileType(path)} · ${formatSize(file.bytes)}`;
     download.hidden = false;
-    download.href = `${endpoint('file')}?path=${encodeURIComponent(path)}`;
+    download.href = endpoint('file', path);
     download.setAttribute('download', path.split('/').pop());
     previewEmpty.hidden = true;
     previewPane.hidden = false;
@@ -271,10 +314,14 @@ export async function sourceHandover(root) {
     }
 
     try {
-      const response = await fetch(appUrl(`/api/admin/source-handover/preview?path=${encodeURIComponent(path)}`), {
+      const response = await fetch(endpoint('preview', path), {
         credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal,
       });
       const result = await response.json().catch(() => ({}));
+      if (response.status === 409 && !controller.signal.aborted) {
+        previewStatus.textContent = 'Refresh the source map to view the updated release.';
+        notifyChange(); return;
+      }
       if ([401, 419].includes(response.status) && window.AQUADISSECT_BOOTSTRAP?.user) {
         window.location.assign(appUrl('/login'));
         return;
@@ -303,6 +350,17 @@ export async function sourceHandover(root) {
     if (item.dataset.treeKind === 'folder') toggleFolder(item);
     else void selectFile(item);
   };
+
+  bindSourceComponentMap(root, path => {
+    const node = hierarchy.nodesByPath.get(path);
+    if (!node || node.type !== 'file') return;
+    query = ''; filter.value = ''; filterExpanded.clear();
+    let parent = node.parentPath;
+    while (parent) { expanded.add(parent); parent = hierarchy.nodesByPath.get(parent)?.parentPath; }
+    renderTree({focusPath:path, focus:true});
+    const item = tree.querySelector(`[data-tree-path="${CSS.escape(path)}"]`);
+    if (item) void selectFile(item);
+  });
 
   tree.addEventListener('click', event => {
     const item = event.target.closest('[role="treeitem"]');
@@ -389,6 +447,8 @@ export async function sourceHandover(root) {
 
   const cleanupTimeline = animateSourceTimeline(root.querySelector('.source-delivery'));
   root._sourceHandoverCleanup = () => {
+    root.removeEventListener('click', downloadRelease);
+    sourceRequests.abort();
     cleanupTimeline();
     previewController?.abort();
     clearTimeout(typeaheadTimer);

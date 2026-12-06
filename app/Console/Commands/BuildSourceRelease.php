@@ -41,8 +41,9 @@ class BuildSourceRelease extends Command
             $zip->close();
             $zip->open($temp); $files=[];
             for($i=0;$i<$zip->numFiles;$i++) { $s=$zip->statIndex($i); $files[]=['path'=>$s['name'],'bytes'=>$s['size']]; }
+            $diagrams = $release->diagrams($zip, $files);
             $zip->close(); usort($files,fn($a,$b)=>strcmp($a['path'],$b['path']));
-            $manifest=['revision'=>$revision,'preparedAt'=>now()->toIso8601String(),'sha256'=>hash_file('sha256',$temp),'bytes'=>filesize($temp),'files'=>$files];
+            $manifest=['revision'=>$revision,'preparedAt'=>now()->toIso8601String(),'sha256'=>hash_file('sha256',$temp),'bytes'=>filesize($temp),'files'=>$files,'diagrams'=>$diagrams];
             $archive=$dir.'/'.$revision.'.zip';
             if (!rename($temp,$archive)) throw new \RuntimeException('Unable to publish source archive.');
             $pointer=$dir.'/'.bin2hex(random_bytes(8)).'.json';

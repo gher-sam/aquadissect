@@ -173,14 +173,34 @@ class TeachingModuleController extends Controller
 
     public function export(Request $request, TeachingModuleVersion $version, string $format, ModuleDocumentFiles $files)
     {
+        return $files->download($this->edition($request, $version), $format);
+    }
+
+    public function visual(Request $request, TeachingModuleVersion $version, string $type, string $format, ModuleDocumentFiles $files)
+    {
+        return $files->visual($this->edition($request, $version), $type, $format);
+    }
+
+    public function teacherReport(Request $request, TeachingModuleVersion $version, string $format, ModuleDocumentFiles $files)
+    {
+        $this->allowView($request, $version);
+        abort_unless($this->access->author($request->user(), $version), 403);
+
+        return $files->teacherReport($this->content->authoring($version->content) + [
+            'version' => (string) $version->version, 'status' => $version->status, 'edition' => 'teacher',
+        ], $format);
+    }
+
+    private function edition(Request $request, TeachingModuleVersion $version): array
+    {
         $this->allowView($request, $version);
         $edition = $request->validate(['edition' => 'sometimes|in:teacher,student'])['edition'] ?? 'student';
         if ($edition === 'teacher') {
             abort_unless($this->access->author($request->user(), $version), 403);
         }
-        $data = $edition === 'teacher' ? $version->content : $this->content->learner($version->content);
+        $data = $edition === 'teacher' ? $this->content->authoring($version->content) : $this->content->learner($version->content);
 
-        return $files->download($data + ['version' => (string) $version->version, 'status' => $version->status, 'edition' => $edition], $format);
+        return $data + ['version' => (string) $version->version, 'status' => $version->status, 'edition' => $edition];
     }
 
     private function allowView(Request $request, TeachingModuleVersion $version): void
@@ -232,6 +252,6 @@ class TeachingModuleController extends Controller
         $user = $request->user();
         $v->load($this->relations());
 
-        return response()->json(['module' => $this->access->payload($user,$v,$this->access->sections($user),true)],$status);
+        return response()->json(['module' => $this->access->payload($user, $v, $this->access->sections($user), true)], $status);
     }
 }

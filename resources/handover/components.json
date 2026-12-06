@@ -1,0 +1,26 @@
+{
+  "system": {
+    "title": "AquaDissect system components",
+    "summary": "Five parts of the application connect the course workspace to its learning materials, academic records and prepared source release.",
+    "kind": "components",
+    "items": [
+      {"heading":"Accounts and roles","body":"Active account roles and section membership determine who may read or change course material.","files":["app/Http/Middleware/EnsureUserHasRole.php","app/Support/WorkspaceAccess.php","app/Http/Controllers/AdminRosterController.php"]},
+      {"heading":"Species anatomy and measurement","body":"Faculty edit anatomical outlines on reference images. Students inspect the saved structures and use a two-point image ruler.","files":["resources/js/anatomyRegionEditor.js","resources/js/anatomyRegionOverlay.js","resources/js/imageMeasurement.js"]},
+      {"heading":"Teaching modules and AI","body":"Teachers author or import modules, review optional AI suggestions and export the edition available to their role.","files":["app/Http/Controllers/TeachingModuleController.php","app/Services/TeachingModuleSuggestions.php","app/Services/ModuleFiles/ModuleDocumentFiles.php"]},
+      {"heading":"Assessment and reporting","body":"Paired assessments record attempts. Authorized staff can view course reports within their permitted scope.","files":["app/Http/Controllers/PairedAssessmentController.php","app/Http/Controllers/WorkspaceReportController.php","resources/js/portal/reports.js"]},
+      {"heading":"Deployment and source handover","body":"Release preparation packages approved files from a Git revision. The administrative browser and downloads use that prepared archive.","files":["app/Console/Commands/BuildSourceRelease.php","app/Services/SourceRelease.php","app/Http/Controllers/SourceHandoverController.php"]}
+    ]
+  },
+  "module-workflow": {
+    "title": "How a teaching module reaches students",
+    "summary": "A module passes through five stages before enrolled students can open the assigned edition.",
+    "kind": "sequence",
+    "items": [
+      {"heading":"Teacher draft","body":"An instructor or administrator writes a module or reviews an import. The author chooses which proposed AI content to keep.","files":["resources/js/portal/teachingModuleEditor.js","app/Services/TeachingModuleImports.php"]},
+      {"heading":"Independent faculty review","body":"Submission freezes the version for review. An independent reviewer records a decision and supplies evidence for approval.","files":["app/Services/TeachingModuleAccess.php","app/Http/Controllers/TeachingModuleController.php"]},
+      {"heading":"Administrator publication","body":"An administrator publishes an approved version after the recorded independent review.","files":["app/Http/Controllers/TeachingModuleController.php","routes/web.php"]},
+      {"heading":"Section assignment","body":"An authorized instructor or administrator assigns the published version to an active MB 304L section.","files":["app/Models/TeachingModuleAssignment.php","app/Services/TeachingModuleAccess.php"]},
+      {"heading":"Student access","body":"Actively enrolled students read or download the assigned learner edition. Private sections, teaching notes and model verdicts stay in the staff edition.","files":["app/Services/TeachingModuleContent.php","resources/js/portal/teachingModuleReader.js"]}
+    ]
+  }
+}

@@ -13,10 +13,10 @@ td, th { border: 0.6pt solid #a8b9c1; padding: 4pt; vertical-align: top; text-al
 th { background: #e8f2f4; }
 img { max-width: 100%; max-height: 420pt; }
 </style></head><body>
-<p class="meta">AquaDissect / Learning module</p><h1>{{ $title }}</h1>
+<p class="meta">AquaDissect / {{ $category ?? 'Learning module' }}</p><h1>{{ $title }}</h1>
 <p class="meta">{{ $edition !== '' ? 'AquaDissect '.$edition.' edition' : '' }} {{ $version !== '' ? 'Version '.$version : '' }} {{ ucfirst($status) }}</p>
 @foreach($blocks as $block)
-<h2>{{ $block['heading'] }}</h2>
+@if($block['heading'] !== '')<h2>{{ $block['heading'] }}</h2>@endif
 @foreach(preg_split('/\R/u', $block['body'], -1, PREG_SPLIT_NO_EMPTY) as $line)
 <p>{{ $line }}</p>
 @endforeach
