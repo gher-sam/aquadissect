@@ -29,3 +29,10 @@ test('other lesson steps and question definitions retain their original content'
 test('the portal can render before a lesson has been selected', () => {
   assert.deepEqual(lessonStepPresentation(), { referenceOnly: false });
 });
+
+test('the built-in quiz instructions reflect the selected version and preserve custom faculty wording', () => {
+  const source = { kind: 'quiz', description: 'Answer three formative questions to complete your virtual dissection.' };
+  assert.match(lessonStepPresentation(source, false, 1).description, /Answer 1 formative question to/);
+  assert.match(lessonStepPresentation(source, false, 5).description, /Answer 5 formative questions to/);
+  assert.equal(lessonStepPresentation({ kind: 'quiz', description: 'Review the notes first.' }, false, 5).description, 'Review the notes first.');
+});

@@ -9,9 +9,9 @@ Open Species content, then “Revise fish details and imagery”. Enter a new se
 
 The student card and lesson header both open Fish details for the assigned version. Unknown fields are shown as not supplied; private/unknown profile fields are rejected. Descriptions, morphology, local names, taxonomy, safety notices and references are displayed as escaped text. The same versioned profile travels in the existing manifest/offline package.
 
-The image revision fields accept PNG/JPEG/WebP and re-encode them as metadata-free WebP. Replacing external/internal imagery requires a complete anatomy/hotspot JSON file; missing lesson targets and invalid hotspot coordinates are rejected. Originals remain intact. Reviewer guidance explicitly includes organ placement, hotspots, local names and calibration. New imagery remains disabled for students until independent package review and administrator publication.
+The image revision fields accept PNG, JPEG and WebP and re-encode the upload as WebP with personal metadata removed. The editor includes the anatomy data when saving. Authors can also supply a complete anatomy JSON file. Replacing a layer clears the outlines and calibration tied to its previous image. Save the replacement as a draft and reopen that version to trace the new image. Reviewers check image sources, organ placement, local names and calibration before publication.
 
-Actual corrected Rabbitfish artwork has not been fabricated. Faculty still needs to supply/annotate the reported incorrect view and approve species-appropriate organ relationships. The renderer now positions hotspots and the existing illustrative incision overlay within the fitted image rectangle, correcting drift caused by letterboxing. This engineering correction is not biological validation.
+Faculty review of the Rabbitfish artwork and species-specific organ boundaries remains pending. The current layered viewer positions traced outlines within the fitted image. Where a package supplies no incision geometry, learners review the reference for that step. The retained artwork has no verified whole-kidney or vent outline.
 
 ## Measurement
 

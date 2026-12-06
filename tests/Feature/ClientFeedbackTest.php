@@ -131,6 +131,24 @@ class ClientFeedbackTest extends TestCase
         $this->actingAs($outsider)->getJson('/api/paired-assessments/'.$s->id.'/pre/questions')->assertForbidden();
     }
 
+    public function test_an_illustration_cannot_be_calibrated_as_a_specimen_photograph(): void
+    {
+        $package = SpeciesPackage::whereHas('species', fn ($q) => $q->where('slug', 'rabbitfish'))->firstOrFail();
+        $manifest = $package->manifest;
+        $hash = $manifest['files'][$manifest['assets']['external']];
+        $calibration = ['a' => ['x' => 0.1, 'y' => 0.5], 'b' => ['x' => 0.9, 'y' => 0.5], 'lengthMm' => 160, 'width' => 1536, 'height' => 1024,
+            'imageSha256' => $hash, 'source' => 'Synthetic calibration check', 'basis' => 'photograph', 'scope' => 'body'];
+        $this->actingAs($this->actor('admin'))->postJson('/api/staff/species-packages/'.$package->id.'/revision', [
+            'version' => '8.6.1', 'profile' => '{}', 'calibrations' => json_encode(['external' => $calibration]),
+        ])->assertUnprocessable()->assertJsonValidationErrors('calibrations');
+
+        $manifest['species']['slug'] = 'synthetic';
+        $manifest['assetProvenance']['external']['creationMethod'] = 'AI-assisted or AI-generated illustration';
+        $manifest['calibrations']['external'] = $calibration;
+        $this->expectException(ValidationException::class);
+        FishProfileSchema::validate($manifest);
+    }
+
     private function activate(AssessmentStudy $s): void
     {
         $admin = $this->actor('admin');
@@ -304,10 +322,21 @@ class ClientFeedbackTest extends TestCase
         $this->actingAs($this->actor('admin'))->post('/api/staff/species-packages/'.$p->id.'/revision',
             ['version' => $version, 'profile' => '{}', 'internal' => $image], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('anatomy');
         $anatomy = file_get_contents(storage_path('app/private/'.$p->archive_path.'/'.$p->manifest['content']['anatomy']));
-        $res = $this->post('/api/staff/species-packages/'.$p->id.'/revision', ['version' => $version, 'profile' => '{}', 'internal' => $image, 'anatomy' => $anatomy], ['Accept' => 'application/json'])->assertCreated();
+        $fields = ['version' => $version, 'profile' => '{}', 'internal' => $image, 'anatomy' => $anatomy];
+        $url = '/api/staff/species-packages/'.$p->id.'/revision';
+        $this->post($url, $fields, ['Accept' => 'application/json'])->assertUnprocessable()
+            ->assertJsonValidationErrors(['imageCredits.internal.source', 'imageCredits.internal.creationMethod']);
+        $fields['imageCredits']['internal'] = ['source' => 'Synthetic engineering fixture', 'creationMethod' => 'Specimen photograph'];
+        $res = $this->post($url, $fields, ['Accept' => 'application/json'])->assertCreated();
         $new = SpeciesPackage::findOrFail($res->json('package.id'));
         $this->assertSame('draft', $new->status);
         $this->assertTrue($new->manifest['assetProvenance']['internal']['personalMetadataRemoved']);
+        $this->assertSame('Synthetic engineering fixture', $new->manifest['assetProvenance']['internal']['source']);
+        $this->assertSame('Specimen photograph', $new->manifest['assetProvenance']['internal']['creationMethod']);
+        $stored = json_decode(file_get_contents(storage_path('app/private/'.$new->archive_path.'/'.$new->manifest['content']['anatomy'])), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('photograph', $stored['regionMaps']['internal']['basis']);
+        $this->assertSame([], $stored['regionMaps']['internal']['parts']);
+        $this->assertNotEmpty($stored['regionMaps']['internal']['unmapped']);
         $this->assertSame('assets/internal-revision.webp', $new->manifest['assets']['internal']);
         $this->assertSame($sourceHash, hash_file('sha256', storage_path('app/private/'.$p->archive_path.'/'.$p->manifest['assets']['internal'])));
     }

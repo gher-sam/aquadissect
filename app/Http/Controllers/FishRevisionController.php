@@ -9,6 +9,7 @@ use App\Services\SpeciesPackageContent;
 use App\Services\SpeciesPackageImporter;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use ZipArchive;
 
@@ -17,7 +18,7 @@ class FishRevisionController extends Controller
     public function store(Request $request, SpeciesPackage $package, SpeciesPackageContent $content, SpeciesPackageImporter $importer, SpeciesCatalog $catalog)
     {
         $content->authorize($request->user(), $package);
-        $data = $request->validate([
+        $rules = [
             'version' => ['required', 'string', 'max:40', 'regex:/^\\d+\\.\\d+\\.\\d+(?:-[a-zA-Z0-9.-]+)?$/'],
             'profile' => 'required|json|max:30000',
             'calibrations' => 'nullable|json|max:10000',
@@ -28,7 +29,16 @@ class FishRevisionController extends Controller
             'natural' => 'nullable|file|mimes:png,jpg,jpeg,webp|max:20480',
             'external' => 'nullable|file|mimes:png,jpg,jpeg,webp|max:20480',
             'internal' => 'nullable|file|mimes:png,jpg,jpeg,webp|max:20480',
-        ]);
+            'imageCredits' => 'sometimes|array:natural,external,internal',
+        ];
+        foreach (['natural', 'external', 'internal'] as $layer) {
+            $rules["imageCredits.$layer"] = ["required_with:$layer", 'array:source,creationMethod'];
+            $rules["imageCredits.$layer.source"] = ["required_with:$layer", 'string', 'max:1000'];
+            $rules["imageCredits.$layer.creationMethod"] = ["required_with:$layer", 'string', Rule::in([
+                'Specimen photograph', 'Hand-drawn or digital illustration', 'AI-assisted or AI-generated illustration', 'Method unavailable',
+            ])];
+        }
+        $data = $request->validate($rules);
         $manifest = $package->manifest;
         if (! is_array($manifest['files'] ?? null) || ! isset($manifest['content']['anatomy'])) {
             throw ValidationException::withMessages(['package' => 'This legacy record has no complete source archive. Import a complete new lesson package instead.']);
@@ -84,11 +94,18 @@ class FishRevisionController extends Controller
                     unset($manifest['files'][$file]);
                     $manifest['assets'][$key] = $newFile;
                     $manifest['files'][$newFile] = $hash;
-                    $manifest['assetProvenance'][$key] = ['source' => 'Staff-supplied replacement; see fish profile sources', 'reviewStatus' => 'awaiting_faculty_review', 'personalMetadataRemoved' => true];
-                    if (isset($anatomy['regionMaps'][$key])) {
+                    $credit = $data['imageCredits'][$key];
+                    $manifest['assetProvenance'][$key] = [
+                        'asset' => $newFile,
+                        'source' => $credit['source'],
+                        'creationMethod' => $credit['creationMethod'],
+                        'reviewStatus' => 'awaiting_faculty_review',
+                        'personalMetadataRemoved' => true,
+                    ];
+                    if ($key === 'external' || $key === 'internal') {
                         $anatomy['regionMaps'][$key] = [
                             'layer' => $key, 'imageSha256' => $hash, 'width' => $info[0], 'height' => $info[1],
-                            'basis' => 'illustration', 'sources' => [], 'parts' => [],
+                            'basis' => $credit['creationMethod'] === 'Specimen photograph' ? 'photograph' : 'illustration', 'sources' => [], 'parts' => [],
                             'unmapped' => collect($anatomy['structures'])->where('layer', $key)->mapWithKeys(fn ($part) => [$part['id'] => 'The image was replaced. A matching outline has not been supplied for this version.'])->all(),
                         ];
                     }

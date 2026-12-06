@@ -25,7 +25,7 @@ class SpeciesPackageImporter
 
     private int $expandedBytes = 0;
 
-    public function import(UploadedFile $upload, User $actor): SpeciesPackage
+    public function import(UploadedFile $upload, User $actor, ?SpeciesPackage $quizRevisionSource = null): SpeciesPackage
     {
         $this->entries = [];
         $this->seenEntries = [];
@@ -43,7 +43,7 @@ class SpeciesPackageImporter
         File::copy($upload->getRealPath(), $archivePath);
 
         try {
-            $manifest = $this->extractAndValidate($archivePath, $extractRoot);
+            $manifest = $this->extractAndValidate($archivePath, $extractRoot, $quizRevisionSource);
             $slug = $manifest['species']['slug'];
             $version = $manifest['packageVersion'];
             $targetRoot = storage_path("app/private/species-packages/{$slug}/{$version}");
@@ -125,7 +125,7 @@ class SpeciesPackageImporter
     }
 
     /** @return array<string, mixed> */
-    private function extractAndValidate(string $archivePath, string $extractRoot): array
+    private function extractAndValidate(string $archivePath, string $extractRoot, ?SpeciesPackage $quizRevisionSource): array
     {
         $zip = new ZipArchive;
         if ($zip->open($archivePath, ZipArchive::CHECKCONS) !== true) {
@@ -182,7 +182,7 @@ class SpeciesPackageImporter
             }
         }
 
-        return $this->validateManifest($extractRoot);
+        return $this->validateManifest($extractRoot, $quizRevisionSource);
     }
 
     private function validatePath(string $path, bool $isDirectory): void
@@ -238,7 +238,7 @@ class SpeciesPackageImporter
     }
 
     /** @return array<string, mixed> */
-    private function validateManifest(string $root): array
+    private function validateManifest(string $root, ?SpeciesPackage $quizRevisionSource): array
     {
         $manifest = $this->decodeJson($root, 'manifest.json');
         foreach (['schemaVersion', 'packageVersion', 'minimumApplicationVersion', 'species', 'lessonKey', 'activityMode', 'viewer', 'safetyNotices', 'references', 'licenses', 'assets', 'content', 'files'] as $field) {
@@ -282,7 +282,12 @@ class SpeciesPackageImporter
         if (($manifest['viewer']['profile'] ?? null) !== 'layered-2d') {
             $this->fail('manifest', 'Uploaded packages must use the built-in layered-2d viewer profile.');
         }
-        if (isset($manifest['viewer']['optional3d']['adapter'])) {
+        // Only the server-authored quiz revision can inherit the existing built-in Tilapia viewer.
+        $inheritedViewer = $quizRevisionSource && $manifest['species']['slug'] === 'tilapia'
+            && $quizRevisionSource->species->slug === 'tilapia'
+            && $manifest['viewer'] === $quizRevisionSource->manifest['viewer']
+            && ($manifest['viewer']['optional3d']['adapter'] ?? null) === 'tilapia-procedural';
+        if (isset($manifest['viewer']['optional3d']['adapter']) && ! $inheritedViewer) {
             $this->fail('manifest', 'Uploaded packages cannot select executable viewer adapters. Include a data-only GLB model instead.');
         }
         if (! is_array($manifest['safetyNotices']) || $manifest['safetyNotices'] === [] || ! is_array($manifest['references']) || $manifest['references'] === [] || ! is_array($manifest['licenses']) || $manifest['licenses'] === []) {
@@ -352,6 +357,7 @@ class SpeciesPackageImporter
         if (! is_array($anatomy['structures'] ?? null) || ! is_array($lesson['steps'] ?? null) || ! is_array($quiz['questions'] ?? null) || ($quiz['formative'] ?? null) !== true) {
             $this->fail('content', 'Anatomy structures, lesson steps, and a formative quiz are required.');
         }
+        FormativeKnowledgeCheck::validate($quiz, in_array('quiz', array_column($lesson['steps'], 'kind'), true));
 
         Validator::make($anatomy, [
             'structures' => 'required|array|min:1|max:150',

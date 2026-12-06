@@ -145,6 +145,7 @@ The feature suite covers role-aware catalogs, package and learning-module lifecy
 
 ## User guides and defense preparation
 
+- [Panel system guide v1.1 in PDF](docs/AquaDissect-System-Guide-v1.1.pdf) and [editable Word copy](docs/AquaDissect-System-Guide-v1.1.docx) cover AI, anatomy image sources, outlines, the student ruler, instructor question editing, and source handover.
 - [User manual in Word](docs/AquaDissect-User-Manual-v1.0.docx)
 - [User manual in PDF](docs/AquaDissect-User-Manual-v1.0.pdf)
 - [Common defense FAQ in PDF](docs/AquaDissect-Defense-FAQ-v1.0.pdf)

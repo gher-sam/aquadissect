@@ -39,7 +39,7 @@ function speciesReviewForm(item, currentUser) {
 
   return `<form class="module-review-form species-review-form" data-species-review="${item.id}">
     <h3>Independent faculty review</h3>
-    <p>Check specimen identity, fish details, local names, organ placement, structure outlines, image alignment, procedure and safety. Review each calibration source and its permitted measurement scope before approving.</p>
+    <p>Check specimen identity, fish details, local names, organ placement, structure outlines, image alignment, procedure and safety. Review each calibration source and its measurement scope. Check the formative questions, choices and answer key before approving.</p>
     <label class="portal-field">Decision<select name="decision" required><option value="approved">Approve for administrator publication</option><option value="changes_requested">Request changes</option></select></label>
     <label class="portal-field">Review notes<textarea name="notes" rows="3" minlength="10" maxlength="3000" required></textarea></label>
     <label class="portal-field">Evidence reference<input name="evidenceReference" maxlength="500" placeholder="Faculty record, reviewed reference, or approved procedure"></label>
@@ -59,6 +59,7 @@ function packageCard(item, { manager = false, offline = false, isAdmin = false, 
   const managerActions = manager ? `
     <div class="package-actions">
       ${item.slug === 'rabbitfish' && ['admin','instructor'].includes(currentUser?.role) && item.status !== 'archived' ? `<button class="portal-secondary" type="button" data-manage-clips="${item.id}">Manage guided clips</button>` : ''}
+      ${['admin','instructor'].includes(currentUser?.role) && item.status !== 'archived' ? `<button class="portal-secondary" type="button" data-edit-knowledge-check="${item.id}" data-species-slug="${escapeHtml(item.slug)}">Edit knowledge check</button>` : ''}
       ${['admin','instructor'].includes(currentUser?.role) ? '<button class="portal-secondary" type="button" data-revise-package="'+item.id+'" data-manifest-url="'+escapeHtml(item.manifestUrl)+'">Revise fish details and imagery</button>' : ''}
       ${currentUser?.role !== 'program_head' && item.status === 'draft' ? `<button class="portal-primary" data-submit-package="${item.id}" type="button">Send for faculty review</button>` : ''}
       ${isAdmin && item.status === 'review' && item.approvalCurrent ? `<button class="portal-primary" data-publish-package="${item.id}" type="button">Publish approved version</button>` : ''}

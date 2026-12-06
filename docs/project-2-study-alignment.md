@@ -880,3 +880,11 @@ instructions, assessments, grades or publication status.
 
 Status: Implemented but awaiting validation. Engineering checks and deployment
 status are recorded in `docs/rabbitfish-clip-editor.md`.
+
+## December 7, 2026 — Panel questions on AI, anatomy and formative authoring
+
+“Fish 1” and “Fish 2” are the panel’s labels. Identify walkthrough examples by the species and immutable package version shown in the application. The researcher selected a student-operated two-point ruler and an updated Word and PDF system guide. The ruler displays relative image width or a reviewed image-plane distance, with illustrations labelled as estimates. Students may record their own readings in the observation notebook.
+
+Instructors and administrators may revise the package's formative questions, choices and keys in a new lesson draft. Keep faculty review, administrator publication, section assignment, existing results and the separate formal First Dive and Return Dive instruments. Source and creation-method records accompany new replacement images. Redrawing a visible boundary requires a new draft and the applicable anatomical references. The retained Rabbitfish artwork still lacks supported whole-kidney and vent boundaries.
+
+Guided Lesson suggestions and source-based Reef Help use a configurable language model. Manual polygon tracing, two-point measurement and scoring against a saved key are deterministic application functions. Technical verification and the system guide record how the software works. Faculty biological validation and research outcomes require their own evidence.

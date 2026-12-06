@@ -1,4 +1,5 @@
 import { fittedImageRect, imagePoint, measuredSegment } from './imageMeasurementData.js';
+import { imageCredit } from './fishImageCredit.js';
 
 export class ImageMeasurement {
   constructor(frame,manifest,getImage) {
@@ -11,32 +12,53 @@ export class ImageMeasurement {
     this.panel.classList.add('has-measurement');this.panel.append(this.controls);
     this.overlay=this.root.querySelector('.measurement-overlay');
     this.toggle=this.controls.querySelector('[data-toggle]');
-    this.toggle.onclick=()=>{this.enabled=!this.enabled;this.overlay.hidden=!this.enabled;this.controls.querySelector('[data-controls]').hidden=!this.enabled;this.toggle.setAttribute('aria-pressed',String(this.enabled));this.render();};
+    this.toggle.onclick=()=>{this.enabled=!this.enabled;this.controls.querySelector('[data-controls]').hidden=!this.enabled;this.toggle.setAttribute('aria-pressed',String(this.enabled));this.render();};
     this.controls.querySelector('[data-reset]').onclick=()=>{this.points=[{x:.3,y:.5},{x:.7,y:.5}];this.render();};
     this.controls.querySelectorAll('select').forEach(s=>s.onchange=()=>this.render());
     this.root.querySelectorAll('[data-point]').forEach(button=>{
       button.onpointerdown=e=>{e.stopPropagation();button.setPointerCapture(e.pointerId);this.active=Number(button.dataset.point);};
-      button.onpointermove=e=>{if(this.active!==Number(button.dataset.point)||!button.hasPointerCapture(e.pointerId))return;e.preventDefault();this.points[this.active]=imagePoint(e.clientX,e.clientY,this.rect());this.render();};
+      button.onpointermove=e=>{if(this.active!==Number(button.dataset.point)||!button.hasPointerCapture(e.pointerId))return;const bounds=this.rect();if(!bounds)return;e.preventDefault();this.points[this.active]=imagePoint(e.clientX,e.clientY,bounds);this.render();};
       button.onpointerup=()=>{this.active=null;};
       button.onpointercancel=()=>{this.active=null;};
       button.onkeydown=e=>{const directions={ArrowLeft:[-.005,0],ArrowRight:[.005,0],ArrowUp:[0,-.005],ArrowDown:[0,.005]};if(!directions[e.key])return;e.preventDefault();e.stopPropagation();const p=this.points[Number(button.dataset.point)],d=directions[e.key];p.x=Math.max(0,Math.min(1,p.x+d[0]));p.y=Math.max(0,Math.min(1,p.y+d[1]));this.render();};
     });
     this.resize=new ResizeObserver(()=>this.render());this.resize.observe(frame);
-    this.getImage(this.key)?.addEventListener('load',()=>this.render());
+    this.imageEvents = new AbortController();
+    for (const key of ['natural', 'external', 'internal']) {
+      const image = this.getImage(key);
+      const updateIfSelected = () => { if (this.key === key) this.render(); };
+      image?.addEventListener('load', updateIfSelected, { signal: this.imageEvents.signal });
+      image?.addEventListener('error', updateIfSelected, { signal: this.imageEvents.signal });
+    }
   }
-  rect() { const image=this.getImage(this.key);return fittedImageRect(image.naturalWidth,image.naturalHeight,this.frame.getBoundingClientRect()); }
-  update(key) { if(this.key!==key){this.key=key;this.points=[{x:.3,y:.5},{x:.7,y:.5}];}this.render(); }
+  rect() {
+    const image = this.getImage(this.key);
+    const frame = this.frame.getBoundingClientRect();
+    if (!image?.complete || !image.naturalWidth || !image.naturalHeight || !frame.width || !frame.height) return null;
+    return fittedImageRect(image.naturalWidth, image.naturalHeight, frame);
+  }
+  update(key) { if(this.key!==key){this.active=null;this.key=key;this.points=[{x:.3,y:.5},{x:.7,y:.5}];}this.render(); }
   render() {
-    if(!this.enabled)return;
-    const image=this.getImage(this.key);if(!image?.naturalWidth)return;
-    const base=this.frame.getBoundingClientRect();if(!(base.width>0 && base.height>0))return;
-    const r=this.rect();
+    const r = this.enabled ? this.rect() : null;
+    this.overlay.hidden = !r;
+    if (!this.enabled) return;
+    const image = this.getImage(this.key);
+    if (!r) {
+      this.active = null;
+      this.controls.querySelector('[data-result]').textContent = image?.complete && !image.naturalWidth
+        ? 'This image is unavailable. Reopen the lesson when connected to measure it.'
+        : 'Waiting for the selected image to display.';
+      return;
+    }
+    const base=this.frame.getBoundingClientRect();
     const xy=this.points.map(p=>({x:r.left-base.left+p.x*r.width,y:r.top-base.top+p.y*r.height}));
     this.root.querySelectorAll('[data-point]').forEach((el,i)=>{el.style.left=xy[i].x+'px';el.style.top=xy[i].y+'px';});
     const line=this.root.querySelector('line');for(const [key,value]of Object.entries({x1:xy[0].x,y1:xy[0].y,x2:xy[1].x,y2:xy[1].y}))line.setAttribute(key,value);
-    const result=measuredSegment(...this.points,image.naturalWidth,image.naturalHeight,this.manifest.calibrations?.[this.key],this.manifest.enhancementsApproved===true,this.manifest.assetRecords?.[this.key]?.sha256,this.controls.querySelector('[data-target]').value);
+    const calibration = this.manifest.calibrations?.[this.key];
+    const conflictingBasis = calibration?.basis === 'photograph' && imageCredit(this.manifest, this.key).illustration;
+    const result=measuredSegment(...this.points,image.naturalWidth,image.naturalHeight,calibration,this.manifest.enhancementsApproved===true && !conflictingBasis,this.manifest.assetRecords?.[this.key]?.sha256,this.controls.querySelector('[data-target]').value);
     const cm=result.unit==='mm'&&this.controls.querySelector('[data-unit]').value==='cm';
     this.controls.querySelector('[data-result]').textContent=`${(cm?result.value/10:result.value).toFixed(2)} ${cm?'cm':result.unit} · ${result.label}`;
   }
-  destroy(){this.resize.disconnect();this.controls.remove();this.panel.classList.remove('has-measurement');this.root.remove();}
+  destroy(){this.imageEvents.abort();this.resize.disconnect();this.controls.remove();this.panel.classList.remove('has-measurement');this.root.remove();}
 }

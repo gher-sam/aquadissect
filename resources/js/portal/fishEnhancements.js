@@ -2,6 +2,7 @@ import { rosterTable, setupRosterTables } from './rosterTables.js';
 import { request, appUrl } from './api.js';
 import { escapeHtml as e } from './format.js';
 import { showFishDetails, fishProfileFields } from '../fishDetails.js';
+import { imageCredit } from '../fishImageCredit.js';
 import { signOutPending } from './sessionAccess.js';
 import { diveNames } from './reefAssessment.js';
 import { openReefAssessment } from './classAssessment.js';
@@ -19,22 +20,43 @@ async function revision(button) {
   const {package:m}=await request(routePath(button.dataset.manifestUrl));
   if(signOutPending())return;
   const p=m.speciesProfile||{};
-  const d=dialog('Create a revised fish lesson',`<p>Save a new draft version. Independent faculty review and administrator publication are required before students receive it.</p><form data-revision>
+  const d=dialog('Create a revised fish lesson',`<p>Save a new draft version. After independent faculty review and administrator publication, assign that version to the class. Students can then select an outlined part or use Measure in the 2.5D lesson.</p><form data-revision>
     <label>New version<input name="version" required placeholder="For example: 1.2.0"></label>
-    <p>${e(m.species.commonName)} · <em>${e(m.species.scientificName)}</em></p>
+    <p>${e(m.species.commonName)} · <em>${e(m.species.scientificName)}</em> · Source version ${e(m.packageVersion)}</p>
     ${Object.entries(fishProfileFields).map(([key,label])=>`<label>${label}<textarea name="${key}" maxlength="5000">${e(p[key]||'')}</textarea></label>`).join('')}
     <h3>Local names</h3><div data-names>${(p.localNames||[]).map(nameRow).join('')}</div><button type="button" data-add-name>Add local name</button>
-    <details><summary>Correct anatomy images and labels</summary><p>Upload source imagery for a new draft. Each image is re-encoded to remove metadata. The original package is retained. Replacing an image clears its old outlines; reopen the new draft to trace its boundaries.</p>
-    ${['natural','external','internal'].map(k=>`<label>${k} image<input type="file" name="${k}" accept="image/png,image/jpeg,image/webp"></label>`).join('')}
+    <details><summary>Correct anatomy images and labels</summary><p>Choose a replacement PNG, JPEG or WebP up to 20 MiB and 20 megapixels. Record the image source and how it was created. Saving removes embedded image metadata and clears the replaced layer’s outlines and scale. Reopen the saved version to trace or calibrate the new image.</p>
+    ${['natural','external','internal'].map(k=>{
+      const credit = imageCredit(m, k);
+      return `<fieldset data-image-upload="${k}"><legend>${k[0].toUpperCase() + k.slice(1)} image</legend><p>Current source: ${e(credit.source)}<br>Creation method: ${e(credit.creationMethod)}</p>
+        <label>Replacement ${k} image<input type="file" name="${k}" accept="image/png,image/jpeg,image/webp"></label>
+        <fieldset data-image-credit hidden disabled><legend>Replacement image details</legend>
+          <label>Image source<input data-credit-source required maxlength="1000" placeholder="Publication, collection or role-only source"></label>
+          <label>Creation method<select data-credit-method required><option value="">Choose a method</option>${['Specimen photograph','Hand-drawn or digital illustration','AI-assisted or AI-generated illustration','Method unavailable'].map(method=>`<option>${method}</option>`).join('')}</select></label>
+        </fieldset></fieldset>`;
+    }).join('')}
     <label>Complete anatomy file (JSON, optional)<input type="file" name="anatomy" accept=".json"></label><small>An uploaded anatomy file takes precedence over the outline editor.</small></details>
     <details><summary>Trace anatomical structure outlines</summary><div data-region-editor></div></details>
     <label><input name="catalogListed" type="checkbox" ${m.catalogVisibility==='listed'?'checked':''}>Include this version in the lesson catalog after independent review and publication</label>
-    <details><summary>Measurement references</summary><p>Only the new package's independent approval enables physical units. Reference endpoints use percentages of the source image. An illustration gives an illustrative estimate, not an actual specimen size. Replacing an image clears its old calibration.</p>
-    ${['natural','external','internal'].map(k=>{const c=m.calibrations?.[k];return `<fieldset data-calibration="${k}"><legend>${k} image</legend><label><input type="checkbox" data-enabled ${c?'checked':''}> Include calibration</label>
+    <details><summary>Measurement references</summary><p>Choose two points a known distance apart on this exact image. Enter their positions as percentages from the top-left, their distance in millimetres and the reference source. Select whether the scale covers only the body or individual parts too. Until a matching scale is approved, students see a percentage of image width. Approved photographs support image-plane distances and illustrations give estimates.</p>
+    ${['natural','external','internal'].map(k=>{const c=m.calibrations?.[k], illustration=imageCredit(m,k).illustration;return `<fieldset data-calibration="${k}"><legend>${k} image</legend><label><input type="checkbox" data-enabled ${c?'checked':''}> Include calibration</label>
       ${[['ax','Start X (%)',c?.a?.x*100],['ay','Start Y (%)',c?.a?.y*100],['bx','End X (%)',c?.b?.x*100],['by','End Y (%)',c?.b?.y*100],['lengthMm','Reference length (mm)',c?.lengthMm]].map(([n,l,v])=>`<label>${l}<input data-cal="${n}" type="number" step="any" min="0" ${n==='lengthMm'?'':'max="100"'} value="${Number.isFinite(v)?v:''}"></label>`).join('')}
-      <label>Reference source<input data-cal="source" value="${e(c?.source||'')}" maxlength="1000"></label><label>Image basis<select data-cal="basis"><option value="illustrative_estimate">Illustration — estimate only</option><option value="photograph" ${c?.basis==='photograph'?'selected':''}>Calibrated specimen photograph</option></select></label><label>Reviewed scope<select data-cal="scope"><option value="body">Body only</option><option value="parts" ${c?.scope==='parts'?'selected':''}>Body and anatomical parts</option></select></label></fieldset>`;}).join('')}</details>
+      <label>Reference source<input data-cal="source" value="${e(c?.source||'')}" maxlength="1000"></label><label>Image basis<select data-cal="basis"><option value="illustrative_estimate">Illustration — estimate only</option><option value="photograph" ${illustration?'disabled':c?.basis==='photograph'?'selected':''}>Calibrated specimen photograph</option></select></label><label>Reviewed scope<select data-cal="scope"><option value="body">Body only</option><option value="parts" ${c?.scope==='parts'?'selected':''}>Body and anatomical parts</option></select></label></fieldset>`;}).join('')}</details>
     <button type="submit">Save new draft version</button></form>`);
   const form=d.querySelector('form');
+  for (const row of form.querySelectorAll('[data-image-upload]')) {
+    const input = row.querySelector('[type=file]');
+    const credit = row.querySelector('[data-image-credit]');
+    const calibration = form.querySelector(`[data-calibration="${row.dataset.imageUpload}"] [data-enabled]`);
+    let priorCalibration = calibration.checked;
+    input.onchange = () => {
+      const replacing = input.files.length > 0;
+      credit.hidden = credit.disabled = !replacing;
+      if (replacing && !calibration.disabled) priorCalibration = calibration.checked;
+      calibration.checked = replacing ? false : priorCalibration;
+      calibration.disabled = replacing;
+    };
+  }
   const { mountAnatomyRegionEditor } = await import('../anatomyRegionEditor.js');
   if (!d.open || signOutPending()) return;
   const regionEditor = mountAnatomyRegionEditor(d.querySelector('[data-region-editor]'), m);
@@ -51,7 +73,12 @@ async function revision(button) {
       const calibrations={};
       for(const row of form.querySelectorAll('[data-calibration]')){
         const key=row.dataset.calibration,upload=form.elements[key].files[0];
-        if(upload)body.set(key,upload);
+        if(upload){
+          body.set(key,upload);
+          const credit = form.querySelector(`[data-image-upload="${key}"]`);
+          body.set(`imageCredits[${key}][source]`,credit.querySelector('[data-credit-source]').value.trim());
+          body.set(`imageCredits[${key}][creationMethod]`,credit.querySelector('[data-credit-method]').value);
+        }
         if(!row.querySelector('[data-enabled]').checked)continue;
         if(upload)throw new Error('Save the replacement image without calibration first. Then create a revision using its exact source image and reference endpoints.');
         const fields=Object.fromEntries([...row.querySelectorAll('[data-cal]')].map(f=>[f.dataset.cal,f.value]));
@@ -60,10 +87,11 @@ async function revision(button) {
         calibrations[key]={a:{x:Number(fields.ax)/100,y:Number(fields.ay)/100},b:{x:Number(fields.bx)/100,y:Number(fields.by)/100},lengthMm:Number(fields.lengthMm),width:image.naturalWidth,height:image.naturalHeight,imageSha256:m.assetRecords[key].sha256,source:fields.source,basis:fields.basis,scope:fields.scope};
       }
       body.set('calibrations',JSON.stringify(calibrations));
-      if (regionEditor.changed && ['natural','external','internal'].some(key=>form.elements[key].files[0])) throw new Error('Save the image replacement first, then reopen that new draft to trace its boundaries.');
-      body.set('anatomy',form.elements.anatomy.files[0]?await form.elements.anatomy.files[0].text():JSON.stringify(await regionEditor.value()));
+      const replacingImages = ['natural','external','internal'].some(key=>form.elements[key].files[0]);
+      if (regionEditor.changed && replacingImages) throw new Error('Save the image replacement first, then reopen that new draft to trace its boundaries.');
+      body.set('anatomy',form.elements.anatomy.files[0]?await form.elements.anatomy.files[0].text():JSON.stringify(await regionEditor.value({ replacingImages })));
       const saved=await request('/api/staff/species-packages/'+button.dataset.revisePackage+'/revision',{method:'POST',body});
-      message(d,'Draft v'+saved.package.version+' saved. Close and reload Species content to preview it and send it for faculty review.');
+      message(d,'Draft v'+saved.package.version+' saved. In Species content, open View details for this version. Choose Preview draft to check the lesson, Revise fish details and imagery to trace a replacement image, or Send for faculty review.');
       form.hidden=true;
     }catch(error){message(d,error.message);}finally{submit.disabled=false;}
   };

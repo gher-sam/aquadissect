@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ClassController;
 use App\Http\Controllers\FishRevisionController;
+use App\Http\Controllers\KnowledgeCheckRevisionController;
 use App\Http\Controllers\GmailSenderController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\GuidedClipController;
@@ -134,6 +135,7 @@ Route::prefix('api')->group(function (): void {
         Route::post('/paired-assessments', [PairedAssessmentController::class, 'store'])->middleware('role:instructor,admin');
         Route::post('/paired-assessments/{study}/actions/{action}', [PairedAssessmentController::class, 'action'])->middleware('role:instructor,program_head,admin');
         Route::post('/staff/species-packages/{package}/revision', [FishRevisionController::class, 'store'])->middleware('role:instructor,admin');
+        Route::post('/staff/species-packages/{package}/knowledge-check-revisions', [KnowledgeCheckRevisionController::class, 'store'])->middleware('role:instructor,admin');
         Route::get('/species', [SpeciesController::class, 'index']);
         Route::get('/species/{species:slug}/packages/{package}/manifest', [SpeciesController::class, 'manifest']);
         Route::get('/species-packages/{package}/card-preview', [SpeciesController::class, 'cardPreview']);

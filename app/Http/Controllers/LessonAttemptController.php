@@ -7,6 +7,7 @@ use App\Models\LessonResult;
 use App\Models\SpeciesPackage;
 use App\Services\AttemptOffering;
 use App\Services\DelayedCloneWrite;
+use App\Services\FormativeKnowledgeCheck;
 use App\Services\SpeciesPackageContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -46,11 +47,10 @@ class LessonAttemptController extends Controller
             throw ValidationException::withMessages(['source' => 'High-stakes assessments require an online session.']);
         }
 
-        $questions = collect($quiz['questions']);
-        $answers = $validated['answers'];
-        $score = $questions->filter(fn (array $question) => ($answers[$question['id']] ?? null) === $question['answer'])->count();
+        $score = FormativeKnowledgeCheck::score($quiz, $validated['answers']);
+        $total = count($quiz['questions']);
 
-        return $writes->transaction(function () use ($request, $package, $lessonKey, $validated, $score, $questions, $classId): JsonResponse {
+        return $writes->transaction(function () use ($request, $package, $lessonKey, $validated, $score, $total, $classId): JsonResponse {
             $result = $request->user()->lessonResults()->create([
                 'class_id' => $classId,
                 'species_package_id' => $package->id,
@@ -58,7 +58,7 @@ class LessonAttemptController extends Controller
                 'attempt_uuid' => $validated['clientAttemptUuid'],
                 'package_version' => $package->version,
                 'score' => $score,
-                'total' => $questions->count(),
+                'total' => $total,
                 'source' => $validated['source'],
                 'completed_at' => $validated['completedAt'],
                 'submitted_at' => now(),

@@ -117,7 +117,9 @@ The production build succeeded. The isolated suite passed 238 PHP tests with
 one skipped and all 133 JavaScript tests. The release stopped before staging
 because Windows denied Git Bash access when starting the deployment recovery
 test. The checkout also could not resolve GitHub's hostname. Production
-deployment and live provider connectivity remain unverified.
+deployment and live provider connectivity were unverified at that time.
+
+On December 7, 2026, a synthetic objective and two short teaching notes were passed through the production Guided Lesson service. The server was configured for `gpt-6-luna`, and the provider returned HTTP 200, identified the same model, and supplied one reading suggestion. This point-in-time check used no teaching records and saved no lesson.
 
 Synthetic PHP tests cover 72 clips, original record/file preservation, owner and
 role restrictions, core-step order, invalid references, stale revisions, repeat

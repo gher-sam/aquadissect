@@ -1,4 +1,8 @@
-export function lessonStepPresentation(step = {}, hasIncisionGuide = false) {
+export function lessonStepPresentation(step = {}, hasIncisionGuide = false, questionCount) {
+  if (step.kind === 'quiz' && Number.isInteger(questionCount)
+      && /^Answer three (?:formative )?questions to complete your virtual dissection\.$/.test(step.description)) {
+    return { ...step, description: `Answer ${questionCount} formative ${questionCount === 1 ? 'question' : 'questions'} to complete your virtual dissection.`, referenceOnly: false };
+  }
   if (step.kind !== 'action-target' || hasIncisionGuide === true) return { ...step, referenceOnly: false };
   return {
     ...step,

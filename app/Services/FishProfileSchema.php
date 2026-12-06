@@ -47,6 +47,17 @@ class FishProfileSchema
             $distance = hypot(($c['a']['x'] - $c['b']['x']) * $c['width'], ($c['a']['y'] - $c['b']['y']) * $c['height']);
             $file = $manifest['assets'][$key] ?? '';
             $matches = $file && ($manifest['files'][$file] ?? null) === $c['imageSha256'];
+            if ($c['basis'] === 'photograph') {
+                $method = $manifest['assetProvenance'][$key]['creationMethod'] ?? null;
+                $illustration = in_array($method, ['Hand-drawn or digital illustration', 'AI-assisted or AI-generated illustration'], true);
+                if (($manifest['species']['slug'] ?? '') === 'rabbitfish') {
+                    $original = json_decode(file_get_contents(resource_path('species-packs/rabbitfish/1.0.0/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
+                    $illustration = $illustration || $c['imageSha256'] === $original['files'][$original['assets'][$key]];
+                }
+                if ($illustration) {
+                    throw ValidationException::withMessages(['calibrations' => 'This image is a documented illustration. Select the illustrative estimate measurement basis.']);
+                }
+            }
             if ($directory) {
                 $image = @getimagesize($directory.DIRECTORY_SEPARATOR.$file);
                 $matches = $matches && $image && $image[0] === $c['width'] && $image[1] === $c['height'];

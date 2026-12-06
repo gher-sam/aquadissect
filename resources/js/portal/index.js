@@ -28,11 +28,13 @@ const bootstrap = window.AQUADISSECT_BOOTSTRAP || {};
 if (typeof document !== 'undefined' && !document.documentElement.dataset.aqClipEditorBound) {
   document.documentElement.dataset.aqClipEditorBound = '1';
   document.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-manage-clips]');
+    const button = event.target.closest('[data-manage-clips], [data-edit-knowledge-check]');
     if (!button) return;
     button.disabled = true;
-    void import('./guidedClipEditor.js')
-      .then(({ openGuidedClipEditor }) => openGuidedClipEditor(button.dataset.manageClips))
+    const open = button.hasAttribute('data-edit-knowledge-check')
+      ? import('./knowledgeCheckEditor.js').then(({ openKnowledgeCheckEditor }) => openKnowledgeCheckEditor(button))
+      : import('./guidedClipEditor.js').then(({ openGuidedClipEditor }) => openGuidedClipEditor(button.dataset.manageClips));
+    void open
       .catch((error) => {
         const p = document.createElement('p');
         p.setAttribute('role', 'alert');
@@ -520,7 +522,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
       const draftId = new URLSearchParams(window.location.search).get('draft');
       const draft = state.species.find(item => item.status === 'draft' && String(item.id) === draftId);
       if (draft && ['instructor', 'admin'].includes(state.currentUser.role)) {
-        elements.manager.insertAdjacentHTML('afterbegin', `<section class="workspace-panel"><h2>Saved guided lesson · v${escapeHtml(draft.version)}</h2><button class="portal-primary" type="button" data-submit-package="${draft.id}">Send for faculty review</button></section>`);
+        elements.manager.insertAdjacentHTML('afterbegin', `<section class="workspace-panel"><h2>Saved lesson draft · v${escapeHtml(draft.version)}</h2><button class="portal-primary" type="button" data-submit-package="${draft.id}">Send for faculty review</button></section>`);
       }
     }
     if (name === 'prompt-studio') elements.promptStudio.innerHTML = promptStudio(state.learningModules);

@@ -300,7 +300,7 @@ function availableParts() {
 }
 
 function presentedStep() {
-  return lessonStepPresentation(state.steps[state.step], state.model?.hasIncisionGuide?.(state.step) === true);
+  return lessonStepPresentation(state.steps[state.step], state.model?.hasIncisionGuide?.(state.step) === true, state.questions.length);
 }
 
 function targetComplete() {
