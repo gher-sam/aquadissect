@@ -9,6 +9,11 @@ export function appUrl(path = '') {
   return `${baseUrl}${normalizedPath}` || '/';
 }
 
+export function workspaceHeaders() {
+  const actor = globalThis.window?.AQUADISSECT_BOOTSTRAP?.user;
+  return actor ? { 'X-Aqua-Workspace': actor.id + '|' + actor.role } : {};
+}
+
 export async function request(path, { method = 'GET', body, signal, headers = {} } = {}) {
   if (path !== '/api/logout' && signOutPending()) {
     throw Object.assign(new Error('Reconnect to finish signing out, then sign in again.'), { status: 401 });
@@ -23,6 +28,7 @@ export async function request(path, { method = 'GET', body, signal, headers = {}
       Accept: 'application/json',
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       'X-CSRF-TOKEN': csrfToken,
+      ...(path.startsWith('/api/teaching-modules') ? workspaceHeaders() : {}),
       ...headers,
     },
     body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),

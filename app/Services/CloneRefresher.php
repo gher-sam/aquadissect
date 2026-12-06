@@ -28,7 +28,8 @@ class CloneRefresher
 
                     foreach ($tables as $table => $keyName) {
                         $counts[$table] = 0;
-                        $source->table($table)->orderBy($keyName)->chunk(500, function ($rows) use ($clone, $table, &$counts): void {
+                        $batchSize = $table === 'teaching_module_versions' ? 1 : 500;
+                        $source->table($table)->orderBy($keyName)->chunk($batchSize, function ($rows) use ($clone, $table, &$counts): void {
                             $payload = $rows->map(fn (object $row) => (array) $row)->all();
                             if ($payload !== []) {
                                 $clone->table($table)->insert($payload);

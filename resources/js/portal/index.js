@@ -77,6 +77,7 @@ const dashboardCopy = {
   admin: ['Administrator workspace', 'System overview', 'Review the people, class sections, and learning content that need attention.'],
 };
 const pageLabels = {
+  'teaching-modules': 'Teaching modules',
   support: 'Staff support', records: 'Manage records',
   'source-handover': 'Source Structure',
   calendar: 'Calendar', notifications: 'Notifications', reports: 'Learning reports',
@@ -406,6 +407,12 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
 
   function renderPage(name = state.currentPage) {
     if (!portal.querySelector(`[data-portal-panel="${name}"]`)) return;
+    if (name === 'teaching-modules' && state.currentUser) {
+      const target = portal.querySelector('#teachingModuleWorkspace');
+      import('./teachingModules.js').then(({ mountTeachingModules }) => {
+        if (state.currentPage === name && state.currentUser && target?.isConnected) mountTeachingModules(target, state.currentUser.role);
+      }).catch(() => { if (target) target.textContent = 'The module workspace could not load. Reload the page to try again.'; });
+    }
     if (name === 'records') {
       const target = portal.querySelector('#recordManagement');
       void import('./adminRecords.js').then(({ mountRecordManagement }) => {
@@ -1044,7 +1051,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
   }
 
   async function handlePortalSubmit(event) {
-    if (event.target.closest('#workspaceTool')) return;
+    if (event.target.closest('#workspaceTool, #teachingModuleWorkspace')) return;
     if (event.target.closest('#portalConfirmDialog') || event.target.matches('[data-module-activity]')) return;
     const form = event.target;
     const submitter = event.submitter || form.querySelector('button[type="submit"], input[type="submit"]');

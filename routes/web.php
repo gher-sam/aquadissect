@@ -106,6 +106,24 @@ Route::prefix('api')->group(function (): void {
             Route::put('/assessments/{token}', [ReefHelpController::class, 'renew'])->whereUuid('token');
             Route::delete('/assessments/{token}', [ReefHelpController::class, 'finish'])->whereUuid('token');
         });
+        Route::prefix('teaching-modules')->middleware(\App\Http\Middleware\PrivateTeachingModuleResponse::class)->group(function (): void {
+            $controller = \App\Http\Controllers\TeachingModuleController::class;
+            Route::get('/', [$controller, 'index']);
+            Route::get('/{version}', [$controller, 'show'])->whereNumber('version');
+            Route::get('/{version}/export/{format}', [$controller, 'export'])->whereNumber('version')->whereIn('format', ['pdf','docx','pptx'])->middleware('throttle:30,1,teaching-export');
+            Route::middleware('role:instructor,admin')->group(function () use ($controller): void {
+                Route::post('/', [$controller, 'store']);
+                Route::post('/import', [$controller, 'previewImport'])->middleware('throttle:10,1,module-import');
+                Route::post('/ai', [\App\Http\Controllers\TeachingModuleAiController::class, 'suggest'])->middleware('throttle:5,1,module-ai');
+                Route::put('/{version}', [$controller, 'update'])->whereNumber('version');
+                Route::post('/{version}/revise', [$controller, 'revise'])->whereNumber('version');
+                Route::post('/{version}/submit', [$controller, 'submit'])->whereNumber('version');
+                Route::post('/{version}/assign', [$controller, 'assign'])->whereNumber('version');
+                Route::get('/{version}/original', [$controller, 'original'])->whereNumber('version');
+            });
+            Route::post('/{version}/review', [$controller,'review'])->whereNumber('version')->middleware('role:instructor,program_head,admin');
+            Route::post('/{version}/publish', [$controller,'publish'])->whereNumber('version')->middleware('role:admin');
+        });
         Route::prefix('support')->middleware(PrivateHelpResponse::class)->group(function (): void {
             Route::get('/destinations', [StaffSupportController::class, 'destinations']);
             Route::get('/threads', [StaffSupportController::class, 'index']);

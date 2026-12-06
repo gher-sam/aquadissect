@@ -16,10 +16,11 @@ class DelayedCloneApplier
         }
 
         $limit ??= config('delayed-clone.batch_size');
-        $events = CloneOutbox::query()->eligible()->oldest('id')->limit($limit)->get();
-        $report = ['eligible' => $events->count(), 'applied' => 0, 'failed' => 0];
+        $events = $this->eligibleEvents($limit);
+        $report = ['eligible' => 0, 'applied' => 0, 'failed' => 0];
 
         foreach ($events as $event) {
+            $report['eligible']++;
             try {
                 $this->apply($event);
                 $event->forceFill([
@@ -39,6 +40,17 @@ class DelayedCloneApplier
         }
 
         return $report;
+    }
+
+    private function eligibleEvents(int $limit): iterable
+    {
+        $snapshot = CloneOutbox::query()->eligible()->oldest('id')->limit($limit)->get(['id', 'table_name']);
+        // A teaching version can include several MiB of figures. Load these events one at a time.
+        $batches = $snapshot->chunkWhile(fn ($row, $key, $batch) => $row->table_name !== 'teaching_module_versions'
+            && $batch->first()->table_name !== 'teaching_module_versions');
+        foreach ($batches as $batch) {
+            yield from CloneOutbox::query()->whereIntegerInRaw('id', $batch->pluck('id'))->oldest('id')->get();
+        }
     }
 
     private function apply(CloneOutbox $event): void

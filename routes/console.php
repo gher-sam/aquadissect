@@ -30,6 +30,11 @@ Artisan::command('clips:expire-drafts', function () {
 
 Schedule::command('clips:expire-drafts')->everyFiveMinutes()->withoutOverlapping();
 
+Artisan::command('teaching-modules:expire-imports', function () {
+    app(\App\Services\TeachingModuleImports::class)->expire();
+})->purpose('Remove unclaimed, expired teaching module uploads');
+Schedule::command('teaching-modules:expire-imports')->hourly()->withoutOverlapping();
+
 Artisan::command('student-setup:status', function () {
     $setup = app(StudentEmailSetup::class);
     $this->line('Authenticated email delivery configured: '.($setup->mailConfigured() ? 'yes' : 'no'));

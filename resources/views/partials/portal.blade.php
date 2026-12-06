@@ -7,6 +7,7 @@
     <nav class="portal-nav" aria-label="Primary navigation">
       <button type="button" data-portal-page="home"><i class="portal-nav-icon" data-lucide="layout-dashboard"></i><span data-nav-label="home">Home</span></button>
       <span class="portal-nav-section" data-role-nav="student,instructor,program_head,admin">Learning</span>
+      <button type="button" data-portal-page="teaching-modules" data-role-nav="student,instructor,program_head,admin"><i class="portal-nav-icon" data-lucide="book-open"></i><span data-nav-label="teaching-modules">Teaching modules</span></button>
       <button type="button" data-portal-page="library" data-role-nav="student,instructor,program_head,admin"><i class="portal-nav-icon" data-lucide="fish"></i><span data-nav-label="library">Species lessons</span></button>
       <button type="button" data-portal-page="safety" data-role-nav="student,instructor,program_head,admin"><i class="portal-nav-icon" data-lucide="shield-check"></i><span data-nav-label="safety">Safety &amp; Tools</span></button>
       <button type="button" data-portal-page="classes" data-role-nav="student,instructor,program_head,admin"><i class="portal-nav-icon" data-lucide="school"></i><span data-nav-label="classes">Class sections</span></button>

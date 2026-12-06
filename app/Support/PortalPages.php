@@ -5,6 +5,7 @@ namespace App\Support;
 class PortalPages
 {
     public const PAGES = [
+        'teaching-modules' => ['teaching-modules', 'student,instructor,program_head,admin'],
         'support' => ['support', 'student,instructor,program_head,admin'],
         'records' => ['record-management', 'admin'],
         'source-handover' => ['source-handover', 'admin'],
