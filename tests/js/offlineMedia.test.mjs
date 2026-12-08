@@ -96,6 +96,16 @@ test('offline media is scoped to the account, section, record and complete URL',
   assert.equal((await h.resource(h.assetUrl(), null, 'two')).status, 200);
 });
 
+test('a server-confirmed safety prerequisite lock also closes the prepared species copy', async () => {
+  const h = harness();
+  await h.connect();
+  await h.prepare();
+  h.state.assetStatus = 422;
+  assert.equal((await h.resource()).status, 422);
+  h.state.online = false;
+  assert.equal((await h.resource()).status, 403);
+});
+
 test('sign-out locks across clients and worker restarts while retaining reusable media', async () => {
   const h = harness(); await h.connect(); await h.prepare(); await h.connect(1, false, 'two');
   const names = await h.caches.keys();

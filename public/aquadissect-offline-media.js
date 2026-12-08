@@ -108,7 +108,7 @@
         const manifest = payload.package || payload.module;
         const allowed = manifest?.id === entry.recordId && manifest?.[entry.kind === 'species' ? 'packageVersion' : 'moduleVersion'] === entry.version
           && (manifest.status === 'published' || (entry.kind === 'module' && manifest.status === 'archived'));
-        return { entry: { ...entry, allowed, verifiedAt: new Date().toISOString() }, denied: !allowed };
+        return { entry: { ...entry, allowed, safetyGateVerified: allowed, verifiedAt: new Date().toISOString() }, denied: !allowed };
       }
       return { entry: { ...entry, allowed: response.status >= 500 && permitStale ? entry.allowed : false }, denied: response.status >= 400 && response.status < 500 };
     } catch (exception) {
@@ -128,6 +128,8 @@
     }
     if (!user && (!previous || previous.locked || previous.ownerId !== ownerId)) throw error('Reconnect and sign in to unlock this account’s prepared lessons.', 401);
     const owned = (await read('entries')).filter(entry => entry.ownerId === ownerId);
+    // A species copy prepared before the mandatory gate needs one new server confirmation.
+    for (const entry of owned) if (entry.kind === 'species' && !entry.safetyGateVerified) entry.allowed = false;
     const validations = user ? await Promise.all(owned.map(entry => validateEntry(entry, previous?.ownerId === ownerId && !previous.locked, previous?.verification || 0))) : owned.map(entry => ({ entry, denied: false }));
     const entries = validations.map(result => result.entry);
     let changedOwner = null;
@@ -145,7 +147,7 @@
           const record = transaction.objectStore('entries').get(entry.key);
           record.onsuccess = () => {
             const current = record.result;
-            if (current?.ownerId === ownerId && current.version === entry.version) transaction.objectStore('entries').put({ ...current, allowed: entry.allowed, ...(entry.verifiedAt ? { verifiedAt: entry.verifiedAt } : {}) });
+            if (current?.ownerId === ownerId && current.version === entry.version) transaction.objectStore('entries').put({ ...current, allowed: entry.allowed, safetyGateVerified: entry.safetyGateVerified, ...(entry.verifiedAt ? { verifiedAt: entry.verifiedAt } : {}) });
           };
         }
         result(next);
@@ -178,7 +180,7 @@
     if (!response.ok) {
       if ([401, 419].includes(response.status)) await lock('session-unavailable', access.ownerId, access.verification || 0);
       const previous = await read('entries', key);
-      if ([403, 404, 410].includes(response.status)) await blockEntry(previous, access);
+      if ([403, 404, 410, 422].includes(response.status)) await blockEntry(previous, access);
       throw error('This lesson cannot be prepared. Reconnect and confirm your section access.', response.status);
     }
     const payload = await response.clone().json();
@@ -205,7 +207,7 @@
         if (!assetResponse.ok) {
           if ([401, 419].includes(assetResponse.status)) await lock('session-unavailable', access.ownerId, access.verification || 0);
           const previous = await read('entries', key);
-          if ([403, 404, 410].includes(assetResponse.status)) await blockEntry(previous, access);
+          if ([403, 404, 410, 422].includes(assetResponse.status)) await blockEntry(previous, access);
           throw error('A lesson asset is unavailable. Your earlier verified copy was kept.', assetResponse.status);
         }
         const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await assetResponse.clone().arrayBuffer()))].map(value => value.toString(16).padStart(2, '0')).join('');
@@ -215,7 +217,7 @@
       }
       const entry = { key, ownerId: access.ownerId, kind, recordId: data.recordId, classId, version: kind === 'species' ? manifest.packageVersion : manifest.moduleVersion,
         slug: kind === 'species' ? manifest.species.slug : manifest.module.slug, title: kind === 'species' ? manifest.species.commonName : manifest.module.title,
-        cacheName: name, manifestUrl: url, urls: [url, ...assets.map(asset => asset.url)], allowed: true, sizeBytes: size, preparedAt: new Date().toISOString() };
+        cacheName: name, manifestUrl: url, urls: [url, ...assets.map(asset => asset.url)], allowed: true, safetyGateVerified: true, sizeBytes: size, preparedAt: new Date().toISOString() };
       const previous = await write(['access', 'entries'], (transaction, result) => {
         const request = transaction.objectStore('access').get('current');
         request.onsuccess = () => {
@@ -288,7 +290,7 @@
     try {
       const response = await fetch(new Request(event.request, { cache: 'no-store' }));
       if ([401, 419].includes(response.status)) await lock('session-unavailable', access?.ownerId ?? null, access?.verification ?? null);
-      else if ([403, 404, 410].includes(response.status) && access) await blockEntry(entry, access);
+      else if ([403, 404, 410, 422].includes(response.status) && access) await blockEntry(entry, access);
       return response;
     } catch {
       if (!access || !entry || event.request.mode === 'navigate' || url.searchParams.get('mediaPolicy') !== '2') return denied();
@@ -297,6 +299,7 @@
         if (!sameAccess(access, current)) return denied();
         const latest = await read('entries', entry.key);
         if (!latest?.allowed || latest.ownerId !== current.ownerId || !latest.urls.includes(url.href)) return denied();
+        if (latest.kind === 'species' && !latest.safetyGateVerified) return denied('Reconnect to confirm your section’s Safety & Tools prerequisite.');
         const cache = await caches.open(latest.cacheName);
         const response = await cache.match(event.request);
         if (!response) return denied('Prepare this lesson while connected before opening it offline.', 503);

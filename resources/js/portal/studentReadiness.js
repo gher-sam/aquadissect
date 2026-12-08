@@ -6,7 +6,7 @@ export function readinessSections(classes = [], packages = [], modules = []) {
     const pending = modules.some(module => String(module.classId) === String(section.id) && module.progress?.pendingSync);
     let safety;
     if (!gate) safety = { status: 'Check online', detail: 'Reconnect to confirm the required safety activity and your saved status.' };
-    else if (gate.required === 0) safety = { status: 'Not assigned', detail: 'No required Safety & Tools prerequisite is assigned to this section. Check your teacher’s instructions.' };
+    else if (gate.required === 0) safety = { status: 'Not assigned', detail: gate.lockReason || 'Your teacher must assign Safety & Tools to this section.' };
     else if (gate.satisfied) safety = gate.overridden
       ? { status: 'Exception active', detail: 'An authorized prerequisite exception permits access. This does not mean the safety activity was completed.' }
       : { status: 'Complete', detail: 'The server confirms completion of the required safety activity.' };
@@ -17,7 +17,7 @@ export function readinessSections(classes = [], packages = [], modules = []) {
     const lessons = assignments.map(assignment => {
       const record = packages.find(item => String(item.id) === String(assignment.packageId));
       if (!record || !['published', 'archived'].includes(record.status)) return { status: 'Unavailable', detail: 'The assigned version is not available to your account. Ask your teacher to check publication and assignment.' };
-      if (assignment.locked || gate?.satisfied === false) return { status: 'Locked', detail: 'The required Safety & Tools prerequisite for this section is not yet satisfied.' };
+      if (assignment.locked || gate?.satisfied === false) return { status: 'Locked', detail: gate?.lockReason || 'The required Safety & Tools prerequisite for this section is not yet satisfied.' };
       return { status: 'Ready to open', detail: `Assigned Rabbitfish lesson · v${record.version}`, packageId: record.id, classId: section.id };
     });
     if (!lessons.length) lessons.push({ status: 'Waiting for your teacher', detail: 'No published Rabbitfish lesson is assigned to this section. Your teacher must arrange publication and assignment.' });

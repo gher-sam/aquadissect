@@ -127,6 +127,7 @@ class ReefHelpTest extends TestCase
 
     public function test_only_published_assigned_readings_can_reach_the_provider(): void
     {
+        $this->grantSectionSafetyException($this->section);
         $this->actingAs($this->student);
         $assignment = SpeciesAssignment::with('package')->where('class_id', $this->section->id)->where('active', true)->firstOrFail();
         $key = 'lesson-'.$assignment->species_package_id.'-'.$this->section->id;

@@ -119,6 +119,7 @@ class AccountRosterTest extends TestCase
     {
         $student = User::query()->where('role', User::ROLE_STUDENT)->firstOrFail();
         $class = LearningClass::query()->where('code', 'FISHBIO-101')->firstOrFail();
+        $this->grantSectionSafetyException($class);
         $package = $class->assignments()->with('package')->firstOrFail()->package;
         $this->actingAs($student)->postJson('/api/lesson-results', ['score' => 1, 'total' => 3])->assertCreated();
         $this->assertNull(LessonResult::query()->latest('id')->value('class_id'));

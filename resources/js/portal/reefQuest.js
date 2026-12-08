@@ -55,6 +55,7 @@ export function mountReefQuest(root, { getState, openPackage, openSafety }) {
     node('safety-icon').closest('li')?.classList.toggle('is-step-done', safetyDone);
     node('lesson').textContent = context.ready ? 'Ready to explore' : 'Prerequisite pending';
     if (!context.ready) {
+      if (gate?.lockReason) node('status').textContent = gate.lockReason;
       node('practice').textContent = 'Prerequisite pending';
       node('badge-note').textContent = 'Complete the assigned safety prerequisite or check your teacher’s instructions.';
       if (gate?.required && !gate.satisfied && !gate.overridden && typeof openSafety === 'function') {

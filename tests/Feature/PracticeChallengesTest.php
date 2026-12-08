@@ -4,9 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\AssessmentAttempt;
 use App\Models\ClassEnrollment;
-use App\Models\ClassModuleAssignment;
 use App\Models\LearningClass;
-use App\Models\LearningModuleVersion;
+use App\Models\LearningModuleOverride;
 use App\Models\LessonResult;
 use App\Models\PracticeCompletion;
 use App\Models\SpeciesAssignment;
@@ -29,6 +28,7 @@ class PracticeChallengesTest extends TestCase
         config(['species-packages.visible_slugs' => []]);
         config(['delayed-clone.enabled' => true]);
         $this->seed(DatabaseSeeder::class);
+        $this->grantSectionSafetyException($this->section());
     }
 
     private function student(): User
@@ -121,6 +121,7 @@ class PracticeChallengesTest extends TestCase
         ClassEnrollment::create(['class_id' => $this->section()->id, 'user_id' => $other->id, 'status' => 'active']);
         $this->actingAs($other)->getJson($this->url())->assertOk()->assertJsonPath('summary.xp', 0);
         $second = LearningClass::create(['code' => 'QA-PRACTICE', 'name' => 'Synthetic practice section', 'status' => 'active', 'course_id' => $this->section()->course_id]);
+        $this->grantSectionSafetyException($second);
         ClassEnrollment::create(['class_id' => $second->id, 'user_id' => $this->student()->id, 'status' => 'active']);
         SpeciesAssignment::create(['class_id' => $second->id, 'species_id' => $package->species_id, 'species_package_id' => $package->id, 'active' => true, 'assigned_at' => now()]);
         $this->actingAs($this->student())->getJson($this->url())->assertUnprocessable();
@@ -140,10 +141,7 @@ class PracticeChallengesTest extends TestCase
         $draft = SpeciesPackage::where('status', 'review')->firstOrFail();
         $this->actingAs($this->student())->getJson($this->url($draft))->assertForbidden();
         $this->postJson($this->url($draft).'/answers', $this->answer($challenge, ['packageVersion' => $draft->version]))->assertForbidden();
-        $version = LearningModuleVersion::firstOrFail();
-        DB::table('learning_module_versions')->where('id', $version->id)->update(['status' => 'published']);
-        ClassModuleAssignment::create(['class_id' => $this->section()->id, 'learning_module_id' => $version->learning_module_id,
-            'learning_module_version_id' => $version->id, 'required' => true, 'active' => true, 'assigned_at' => now()]);
+        LearningModuleOverride::where('class_id', $this->section()->id)->update(['revoked_at' => now()]);
         $this->getJson($this->url())->assertUnprocessable()->assertJsonValidationErrors('prerequisite');
         $this->postJson($this->url().'/answers', $this->answer($challenge))->assertUnprocessable();
         $this->assertSame(0, PracticeCompletion::count());

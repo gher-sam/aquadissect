@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ClassModuleAssignment;
 use App\Models\LearningClass;
+use App\Models\LearningModule;
 use App\Models\LearningModuleOverride;
 use App\Models\LearningModuleProgress;
 use App\Models\LearningModuleVersion;
@@ -13,11 +14,11 @@ use Illuminate\Validation\ValidationException;
 
 class LearningModuleGate
 {
-    /** @return array{satisfied: bool, required: int, completed: int, overridden: int} */
+    /** @return array{satisfied: bool, required: int, completed: int, overridden: int, lockReason: ?string} */
     public function status(User $user, int $classId): array
     {
         $assignments = ClassModuleAssignment::query()
-            ->with('version')
+            ->with('module')
             ->where('class_id', $classId)
             ->where('required', true)
             ->where('active', true)
@@ -45,11 +46,23 @@ class LearningModuleGate
             }
         }
 
+        $lockReason = null;
+        if (! $assignments->contains(fn ($assignment) => $assignment->module->slug === LearningModule::SAFETY_TOOLS_SLUG)) {
+            $published = LearningModuleVersion::query()->where('status', LearningModuleVersion::STATUS_PUBLISHED)
+                ->whereHas('module', fn ($query) => $query->where('slug', LearningModule::SAFETY_TOOLS_SLUG))->exists();
+            $lockReason = $published
+                ? 'Your instructor or administrator must assign the published Safety & Tools module as required for this section before you can open the lesson.'
+                : 'No Safety & Tools version is available for assignment. An administrator must publish a reviewed version, then staff must assign it to your section.';
+        } elseif ($assignments->count() !== $completed + $overridden) {
+            $lockReason = 'Complete every required Safety & Tools step and submit the tool-selection activity, or ask your instructor about a documented exception.';
+        }
+
         return [
-            'satisfied' => $assignments->count() === $completed + $overridden,
+            'satisfied' => $lockReason === null,
             'required' => $assignments->count(),
             'completed' => $completed,
             'overridden' => $overridden,
+            'lockReason' => $lockReason,
         ];
     }
 
@@ -84,10 +97,9 @@ class LearningModuleGate
             throw ValidationException::withMessages(['classId' => 'Choose the section before opening this lesson.']);
         }
 
-        if (! $this->status($user, $classId)['satisfied']) {
-            throw ValidationException::withMessages([
-                'prerequisite' => 'Complete the assigned Safety & Tools module, or ask your instructor for a documented exception.',
-            ]);
+        $status = $this->status($user, $classId);
+        if (! $status['satisfied']) {
+            throw ValidationException::withMessages(['prerequisite' => $status['lockReason']]);
         }
 
         return $classId;

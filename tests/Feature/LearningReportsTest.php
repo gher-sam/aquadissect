@@ -116,6 +116,7 @@ class LearningReportsTest extends TestCase
 
     public function test_support_uses_real_deadlines_optional_thresholds_and_no_research_participation_flags(): void
     {
+        $this->grantSectionSafetyException($this->section());
         $a = SpeciesAssignment::firstOrFail();
         $a->update(['assigned_at' => now()->subDays(25), 'due_at' => now()->subDay()]);
         ClassEnrollment::where('user_id', $this->student()->id)->update(['created_at' => now()->subDays(25)]);
@@ -135,7 +136,7 @@ class LearningReportsTest extends TestCase
         $assignment = ClassModuleAssignment::create(['class_id' => $this->section()->id, 'learning_module_id' => $v->learning_module_id,
             'learning_module_version_id' => $v->id, 'active' => true, 'required' => false, 'assigned_at' => now()->subDays(20)]);
         $optional = $this->actingAs($this->staff())->getJson('/api/reports/analytics')->assertOk()->assertJsonPath('summary.assignedItems', 2);
-        $this->assertSame(0, collect($optional->json('charts.completion'))->where('key', 'lesson:'.$this->package()->id)->first()['blocked']);
+        $this->assertSame(1, collect($optional->json('charts.completion'))->where('key', 'lesson:'.$this->package()->id)->first()['blocked']);
         $assignment->update(['required' => true]);
         $r = $this->actingAs($this->staff())->getJson('/api/reports/analytics')->assertOk();
         $this->assertSame(1, collect($r->json('charts.completion'))->where('key', 'lesson:'.$this->package()->id)->first()['blocked']);

@@ -12,6 +12,8 @@ class LearningModule extends Model
 {
     use ReplicatesToDelayedClone;
 
+    public const SAFETY_TOOLS_SLUG = 'lab-safety-tools';
+
     public function versions(): HasMany
     {
         return $this->hasMany(LearningModuleVersion::class);

@@ -26,7 +26,8 @@ export function cardsToTable(root, selector, key, title, source) {
           const summary = card.querySelector('.assignment-current-summary,.portal-kicker,p')?.textContent || '';
           const version = card.querySelector('.species-card-topline small')?.textContent || '';
           const id = `${key}-record-${Number(record.id)}`;
-          return `<tr data-table-row><td>${escapeHtml(label)} <small>${escapeHtml(version)}</small></td><td>${escapeHtml(summary)}</td><td>${escapeHtml(record.status || '')}</td><td><button type="button" class="portal-secondary" data-table-expand aria-expanded="false" aria-controls="${id}">View details</button></td></tr><tr data-table-detail id="${id}" hidden><td colspan="4">${card.outerHTML}</td></tr>`;
+          const action = source.detailLabel?.(record) || 'View details';
+          return `<tr data-table-row><td>${escapeHtml(label)} <small>${escapeHtml(version)}</small></td><td>${escapeHtml(summary)}</td><td>${escapeHtml(record.status || '')}</td><td><button type="button" class="portal-secondary" data-table-expand aria-expanded="false" aria-controls="${id}">${escapeHtml(action)}</button></td></tr><tr data-table-detail id="${id}" hidden><td colspan="4">${card.outerHTML}</td></tr>`;
         }).join('');
       },
       afterRender: source.afterRender,

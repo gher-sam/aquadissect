@@ -445,6 +445,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
       elements.safety.innerHTML = safetyWorkspace(state.learningModules, state.currentUser?.role, state.currentUser, { classes: state.classes });
       if (state.currentUser?.role !== 'student') cardsToTable(elements.safety, '.learning-module-manager-card', 'safety-records', 'Safety module versions', {
         url: '/api/learning-modules?table=safety-records',
+        detailLabel: record => record.status === 'published' && ['admin', 'instructor'].includes(state.currentUser.role) ? 'View details and assign' : 'View details',
         render: rows => safetyWorkspace(rows, state.currentUser.role, state.currentUser, { classes: state.classes }),
       });
     }
@@ -493,7 +494,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
         const prepared = preparedEntries().some(entry => entry.kind === 'species' && entry.recordId === item.id && entry.classId === classId && entry.allowed);
         return { ...item, availableClassId: classId, locked, offlineUnavailable: Boolean(bootstrap.offlineShell && !prepared),
           naturalImageUrl: locked || (bootstrap.offlineShell && !prepared) ? null : mediaUrlForSection(item.naturalImageUrl, classId),
-          lockReason: !section ? 'Choose your study section above.' : !assignment ? 'This version is not assigned to the selected section.' : 'Complete Safety & Tools for this section first.' };
+          lockReason: !section ? 'Choose your study section above.' : !assignment ? 'This version is not assigned to the selected section.' : section.prerequisiteStatus?.lockReason || 'Complete Safety & Tools for this section first.' };
       });
       elements.downloads.innerHTML = `<p class="offline-preparation-note">Prepared media stays in this browser for your account and section. Sign-out locks viewing and retains the copy. Reconnect and sign in to unlock it. These controls discourage saving; screenshots and browser inspection remain possible.</p>
         ${bootstrap.offlineShell ? `<p class="page-guidance">When connected again, <a href="${escapeHtml(appUrl('/offline-access'))}">reopen online</a> to refresh lesson availability and synchronize your queued work.</p>` : ''}
@@ -1155,6 +1156,19 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
         });
         await refreshData();
         showToast('Faculty decision recorded in the species lesson history');
+      } catch (error) { showToast(error.message, { tone: 'error', persistent: true }); }
+      return;
+    }
+    if (event.target.matches('[data-assign-learning-module]')) {
+      event.preventDefault();
+      const form = event.target;
+      const classId = new FormData(form).get('classId');
+      try {
+        await request(`/api/staff/classes/${classId}/learning-modules`, {
+          method: 'POST', body: { versionId: Number(form.dataset.assignLearningModule), required: true },
+        });
+        await refreshData();
+        showToast('Safety & Tools is now required for the selected section.');
       } catch (error) { showToast(error.message, { tone: 'error', persistent: true }); }
       return;
     }

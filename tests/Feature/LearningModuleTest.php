@@ -138,6 +138,41 @@ class LearningModuleTest extends TestCase
             ->assertOk()->assertJsonPath('learningModules.0.version', '0.1.0');
     }
 
+    public function test_missing_publication_and_required_assignment_keep_lessons_locked_with_a_reason(): void
+    {
+        $class = $this->learningClass();
+        $version = $this->version();
+        $package = SpeciesPackage::findOrFail($class->assignments()->where('active', true)->value('species_package_id'));
+        $manifest = "/api/species/tilapia/packages/{$package->id}/manifest?classId={$class->id}";
+        $assign = "/api/staff/classes/{$class->id}/learning-modules";
+
+        $this->actingAs($this->student())->getJson('/api/species')->assertJsonPath('species.0.locked', true);
+        $reason = $this->getJson($manifest)->assertUnprocessable()->json('errors.prerequisite.0');
+        $this->assertStringContainsString('must publish', $reason);
+        $this->getJson('/api/classes')->assertJsonPath('classes.0.prerequisiteStatus.lockReason', $reason);
+        $this->actingAs($this->admin())->postJson("/api/staff/learning-module-versions/{$version->id}/submit")->assertOk();
+        $this->actingAs($this->instructor())->postJson("/api/staff/learning-module-versions/{$version->id}/review", $this->reviewPayload())->assertOk();
+        $this->actingAs($this->admin())->postJson("/api/admin/learning-module-versions/{$version->id}/publish", ['classIds' => []])->assertOk();
+
+        $reason = $this->actingAs($this->student())->getJson($manifest)->assertUnprocessable()->json('errors.prerequisite.0');
+        $this->assertStringContainsString('must assign', $reason);
+        $this->getJson('/api/species')->assertJsonPath('species.0.lockReason', $reason);
+        $this->postJson($assign, ['versionId' => $version->id])->assertForbidden();
+        $unassignedInstructor = User::factory()->create(['role' => 'instructor', 'status' => 'active']);
+        $this->actingAs($unassignedInstructor)->postJson($assign, ['versionId' => $version->id])->assertForbidden();
+        $this->actingAs($this->instructor())->postJson($assign, ['versionId' => $version->id, 'required' => false])
+            ->assertUnprocessable()->assertJsonValidationErrors('required');
+        $this->postJson($assign, ['versionId' => $version->id])->assertCreated()->assertJsonPath('assignment.required', true);
+        $this->actingAs($this->admin())->postJson($assign, ['versionId' => $version->id])->assertCreated();
+        $this->assertDatabaseCount('class_module_assignments', 1);
+        $this->assertDatabaseHas('class_module_assignments', ['class_id' => $class->id, 'assigned_by' => $this->instructor()->id]);
+        $reason = $this->actingAs($this->student())->getJson($manifest)->assertUnprocessable()->json('errors.prerequisite.0');
+        $this->assertStringContainsString('tool-selection activity', $reason);
+        $this->getJson('/api/learning-modules')->assertJsonPath('learningModules.0.classId', $class->id);
+        $class->update(['status' => 'archived']);
+        $this->actingAs($this->admin())->postJson($assign, ['versionId' => $version->id])->assertUnprocessable();
+    }
+
     public function test_completion_requires_every_step_and_one_activity_submission_but_not_a_passing_score(): void
     {
         $version = $this->publishCurrentVersion();

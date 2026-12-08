@@ -76,6 +76,26 @@ function assetForm(module) {
   </form></details>`;
 }
 
+function publishedAssignmentForm(module, classes) {
+  const assigned = [];
+  const options = [];
+  for (const section of classes.filter(item => item.status === 'active' && item.courseCode === 'MB-304L')) {
+    const existing = section.moduleAssignments?.find(item => item.moduleId === module.moduleId);
+    const label = [section.name, section.academicYear, section.semester && `semester ${section.semester}`].filter(Boolean).map(escapeHtml).join(' · ');
+    if (existing?.versionId === module.id && existing.required) {
+      assigned.push(label);
+    } else {
+      const previous = existing ? ` (currently v${escapeHtml(existing.version)}, ${existing.required ? 'required' : 'optional'})` : '';
+      options.push(`<option value="${section.id}">${label}${previous}</option>`);
+    }
+  }
+  return `<div class="module-assignment"><strong>Required section assignment</strong>
+    ${assigned.length ? `<p>Assigned to ${assigned.join(', ')}</p>` : ''}
+    ${options.length ? `<form data-assign-learning-module="${module.id}"><label class="portal-field">Section<select name="classId" required><option value="">Choose a section</option>${options.join('')}</select></label>
+      <button class="portal-primary" type="submit">Assign Safety &amp; Tools</button></form>` : `<p>${assigned.length ? 'All your active MB 304L sections have this required version.' : 'No active MB 304L sections are available to assign.'}</p>`}
+  </div>`;
+}
+
 function staffCard(module, role, currentUser, classes = []) {
   const validated = module.tools.filter((tool) => tool.validationStatus === 'faculty_validated').length;
   return `<article class="learning-module-manager-card" data-learning-module-card="${module.id}">
@@ -93,6 +113,7 @@ function staffCard(module, role, currentUser, classes = []) {
       ${role === 'admin' && module.status === 'review' && module.approvalCurrent ? `<button class="portal-primary" type="button" data-publish-learning-module="${module.id}">Publish approved version</button>` : ''}
       ${role === 'admin' && module.status === 'published' ? `<button class="portal-secondary" type="button" data-archive-learning-module="${module.id}">Archive version</button>` : ''}
     </div>
+    ${module.status === 'published' && ['instructor', 'admin'].includes(role) ? publishedAssignmentForm(module, classes) : ''}
     <details class="module-tool-audit"><summary>View all ${module.toolCount} tool checks</summary><ul>${module.tools.map((tool) => `<li><span>${escapeHtml(tool.name)}</span><small>${escapeHtml(titleCase(tool.validationStatus.replaceAll('_', ' ')))}</small></li>`).join('')}</ul></details>
     ${reviewForm(module, currentUser)}
     ${role !== 'program_head' ? assetForm(module) : ''}
@@ -101,6 +122,10 @@ function staffCard(module, role, currentUser, classes = []) {
 
 export function safetyWorkspace(modules, role, currentUser, options = {}) {
   if (!modules.length) {
+    if (role === 'student') {
+      const sections = (options.classes || []).filter(section => section.status === 'active' && section.prerequisiteStatus?.lockReason);
+      if (sections.length) return `<div class="empty-state"><strong>No required Safety &amp; Tools module is available to you</strong>${sections.map(section => `<p><b>${escapeHtml(section.name)}</b> · ${escapeHtml(section.prerequisiteStatus.lockReason)}</p>`).join('')}</div>`;
+    }
     return '<div class="empty-state"><strong>No Safety &amp; Tools module is assigned</strong><span>Students receive only an independently reviewed and administrator-published version.</span></div>';
   }
   if (role === 'student') return `<div class="learning-module-grid">${modules.map((module) => studentCard(module, options)).join('')}</div>`;

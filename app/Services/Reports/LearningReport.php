@@ -199,6 +199,7 @@ class LearningReport
                     continue;
                 }
                 $satisfied = true;
+                $safetyAssigned = false;
                 foreach ($class->moduleAssignments->where('active', true) as $a) {
                     if (! $a->version || ! in_array($a->version->status, ['published', 'archived'], true)) {
                         continue;
@@ -206,6 +207,9 @@ class LearningReport
                     $available = $a->starts_at ?? $a->assigned_at;
                     if ($available && $available->gt($now)) {
                         continue;
+                    }
+                    if ($a->required && $a->version->module?->slug === \App\Models\LearningModule::SAFETY_TOOLS_SLUG) {
+                        $safetyAssigned = true;
                     }
                     $progress = $safety->where('class_id', $class->id)->where('user_id', $person->id)
                         ->filter(fn ($p) => $p->version?->learning_module_id === $a->learning_module_id);
@@ -235,7 +239,7 @@ class LearningReport
                     $latest = $results->sortByDesc('id')->sortByDesc('completed_at')->first();
                     $cell = $this->cell($person, $class, 'lessons', 'lesson:'.$a->species_package_id,
                         $a->package->species->common_name.' v'.$a->package->version,
-                        $first ? 'Completed' : ($satisfied ? 'Not recorded' : 'Prerequisite pending'),
+                        $first ? 'Completed' : ($safetyAssigned && $satisfied ? 'Not recorded' : 'Prerequisite pending'),
                         $available, $a->due_at, $first?->completed_at, $enrollment->created_at);
                     $cell['latestScore'] = $latest && $latest->total > 0 ? round(100 * $latest->score / $latest->total, 1) : null;
                     $cells[] = $cell;

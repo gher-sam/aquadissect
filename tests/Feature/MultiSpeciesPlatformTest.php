@@ -92,6 +92,7 @@ class MultiSpeciesPlatformTest extends TestCase
 
     public function test_published_student_media_keeps_section_scope_and_bypasses_the_http_cache(): void
     {
+        $this->grantSectionSafetyException(LearningClass::firstOrFail());
         $student = User::query()->where('role', 'student')->firstOrFail();
         $package = SpeciesPackage::query()->whereHas('species', fn ($query) => $query->where('slug', 'tilapia'))->where('is_current', true)->firstOrFail();
         $classId = $student->classEnrollments()->value('class_id');
@@ -172,6 +173,7 @@ class MultiSpeciesPlatformTest extends TestCase
 
     public function test_versioned_attempt_is_scored_by_server_and_client_uuid_is_idempotent(): void
     {
+        $this->grantSectionSafetyException(LearningClass::firstOrFail());
         $student = User::query()->where('role', 'student')->firstOrFail();
         $package = SpeciesPackage::query()->whereHas('species', fn ($query) => $query->where('slug', 'tilapia'))->where('is_current', true)->firstOrFail();
         $attempt = [

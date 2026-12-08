@@ -30,6 +30,7 @@ class KnowledgeCheckRevisionTest extends TestCase
         $student = User::where('role', 'student')->firstOrFail();
         $head = User::factory()->create(['role' => 'program_head', 'status' => 'active']);
         $section = LearningClass::where('code', 'FISHBIO-101')->firstOrFail();
+        $this->grantSectionSafetyException($section);
         $content = app(SpeciesPackageContent::class);
         $oldQuiz = $content->manifest($source)['contentData']['quiz'];
         $oldKey = array_column($oldQuiz['questions'], 'answer', 'id');

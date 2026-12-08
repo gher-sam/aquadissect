@@ -92,6 +92,7 @@ class AnatomyRegionsTest extends TestCase
         $this->assertSame('draft', $package->status);
         $this->getJson('/api/species')->assertJsonFragment(['id' => $package->id]);
         $section = LearningClass::create(['code' => 'QA-REGION', 'name' => 'Synthetic outline section', 'status' => 'active']);
+        $this->grantSectionSafetyException($section);
         ClassInstructor::create(['class_id' => $section->id, 'user_id' => $instructor->id]);
         ClassEnrollment::create(['class_id' => $section->id, 'user_id' => $student->id, 'status' => 'active']);
         SpeciesAssignment::create(['class_id' => $section->id, 'species_id' => $package->species_id, 'species_package_id' => $package->id, 'assigned_by' => $instructor->id, 'assigned_at' => now(), 'active' => true]);

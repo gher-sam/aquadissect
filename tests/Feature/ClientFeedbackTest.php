@@ -164,6 +164,7 @@ class ClientFeedbackTest extends TestCase
         $originalClass = LearningClass::findOrFail($first->class_id);
         $secondClass = $originalClass->replicate();
         $secondClass->fill(['code' => 'QA-SECOND-SECTION', 'name' => 'Synthetic second section', 'section_code' => 'QA-B'])->save();
+        $this->grantSectionSafetyException($secondClass);
         ClassEnrollment::create(['class_id' => $secondClass->id, 'user_id' => $student->id, 'status' => 'active']);
         SpeciesAssignment::create(['class_id' => $secondClass->id, 'species_id' => $package->species_id,
             'species_package_id' => $package->id, 'active' => true, 'assigned_by' => $this->actor('admin')->id, 'assigned_at' => now()]);
@@ -288,6 +289,7 @@ class ClientFeedbackTest extends TestCase
 
     public function test_calibration_and_public_profile_follow_independent_package_review(): void
     {
+        $this->grantSectionSafetyException(LearningClass::firstOrFail());
         $p = $this->package();
         $version = '8.4.'.random_int(1000, 9999);
         $this->paths[] = storage_path('app/private/species-packages/'.$p->species->slug.'/'.$version);

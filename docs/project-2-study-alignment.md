@@ -1,6 +1,6 @@
 # AquaDissect Project 2 Study Alignment
 
-Last confirmed: December 2, 2026
+Last confirmed: December 8, 2026
 
 ## November 10, 2026: Faculty-authored Rabbitfish clips and instructions
 
@@ -141,7 +141,7 @@ Enhancement decisions confirmed September 19, 2026:
 - The first shared learning-module enhancement is the versioned `Safety and Laboratory Tools` module.
 - Its draft uses interactive 2.5D illustrations and may include faculty-reviewed short clips.
 - Student completion requires finishing every required content step and submitting the formative tool-selection activity once; its score does not gate completion and retries remain available.
-- After a reviewed version is published and assigned, it is a prerequisite for species anatomy lessons. Instructors may grant a documented, reversible exception to a section or individual learner.
+- Student species lessons stay locked until staff assign a reviewed, published Safety & Tools version as required to the student's section and the student completes it or has a documented exception for that assignment. This also applies before the first publication. See the December 8 clarification below.
 - Draft content and media remain staff-only until an independent faculty review is recorded and an administrator publishes the version.
 - A staff-only Media Prompt Studio prepares copyable prompts for draft illustrations and videos. The studio runs without an external media service or API key. Generated media must retain an AI-generation declaration, source and licence information, and review status.
 - These implementation decisions do not establish content validation, research-instrument validation, research participation, or learning effectiveness.
@@ -902,3 +902,7 @@ The administrator’s Source Code Structure workspace will present a system mind
 Instructors and administrators may build, edit and save a mind map, infographic and private Teacher’s Detailed Report for a module version. The report is a teaching guide covering content, materials, activities, facilitation, branching feedback, the fictional model verdict and references. Teachers choose student visibility independently for each visual. Student editions use learner-visible source material. Access to the assigned version follows existing review, publication and section rules. Optional AI assistance uses text the author reviews and explicitly chooses to send.
 
 Use the existing private Fish 2 demonstration draft to illustrate the distinction between highlighting the dorsal fin and placing two ruler handles across the flank. Keep the earlier panel exports and issue a newly labeled set. This demonstration records neither student participation nor a faculty decision.
+
+## December 8, 2026 — Safety & Tools assignment and lesson access
+
+Administrators and assigned instructors can assign an already published Safety & Tools version as required to an active MB 304L section. Student species lessons stay locked when no version is published for assignment, when the section has no required assignment, or while the learner has yet to complete the assigned safety steps and submit the tool-selection activity. Explain the applicable reason to the learner and identify who can take the next step. An active documented exception for an assigned prerequisite continues to permit access. Started versions and historical results are retained.

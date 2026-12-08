@@ -59,6 +59,7 @@ class ClassPresenter
         }
 
         $visibleSlugs = config('species-packages.visible_slugs', ['rabbitfish']);
+        $prerequisite = $viewer->role === User::ROLE_STUDENT ? $this->gate->status($viewer, $class->id) : null;
 
         return [
             'id' => $class->id,
@@ -69,7 +70,7 @@ class ClassPresenter
             'semester' => $class->semester,
             'sectionCode' => $class->section_code,
             'status' => $class->status,
-            'prerequisiteStatus' => $viewer->role === User::ROLE_STUDENT ? $this->gate->status($viewer, $class->id) : null,
+            'prerequisiteStatus' => $prerequisite,
             'passwordResetsEnabled' => (bool) config('student-setup.initial_password_enabled'),
             'studentCount' => $class->enrollments->where('status', 'active')->count(),
             'instructors' => $class->instructors->map(fn ($item) => [
@@ -87,7 +88,7 @@ class ClassPresenter
                 'commonName' => $assignment->species?->common_name,
                 'version' => $assignment->package?->version,
                 'dueAt' => $assignment->due_at?->toIso8601String(),
-                'locked' => $viewer->role === User::ROLE_STUDENT && ! $this->gate->status($viewer, $class->id)['satisfied'],
+                'locked' => $prerequisite !== null && ! $prerequisite['satisfied'],
             ])->values()->all(),
             'moduleAssignments' => $class->moduleAssignments->where('active', true)->map(fn ($assignment) => [
                 'id' => $assignment->id,

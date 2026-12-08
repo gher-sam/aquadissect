@@ -100,12 +100,19 @@ class SpeciesCatalog
             ->value('id');
         $classIds = collect();
         $availableClassId = null;
+        $lockReason = null;
         if ($user?->role === User::ROLE_STUDENT) {
             $classIds = $user->classEnrollments()->where('class_enrollments.status', 'active')
+                ->whereHas('learningClass', fn ($query) => $query->where('status', 'active'))
                 ->whereHas('learningClass.assignments', fn ($query) => $query
                     ->where('species_package_id', $package->id)->where('active', true))
                 ->pluck('class_id')->map(fn ($id) => (int) $id)->unique()->values();
-            $availableClassId = $classIds->first(fn (int $classId) => $this->gate->status($user, $classId)['satisfied']);
+            $statuses = $classIds->mapWithKeys(fn (int $classId) => [$classId => $this->gate->status($user, $classId)]);
+            $availableClassId = $classIds->first(fn (int $classId) => $statuses[$classId]['satisfied']);
+            if ($availableClassId === null) {
+                $reasons = $statuses->pluck('lockReason')->unique();
+                $lockReason = $reasons->count() === 1 ? $reasons->first() : 'Open My classes to see the Safety & Tools requirement for each section.';
+            }
         }
         $locked = $user?->role === User::ROLE_STUDENT && $classIds->isNotEmpty() && $availableClassId === null;
 
@@ -166,8 +173,7 @@ class SpeciesCatalog
             'progress' => $result?->portalPayload(),
             'locked' => $locked,
             'availableClassId' => $availableClassId,
-            'lockReason' => $locked
-                ? 'Complete Safety & Tools or use an instructor-approved exception.' : null,
+            'lockReason' => $locked ? $lockReason : null,
             ...$staffPayload,
         ];
     }

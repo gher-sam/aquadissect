@@ -47,3 +47,22 @@ test('unprepared offline safety content is not offered as an available module', 
   assert.doesNotMatch(html,/data-open-learning-module=/);
   assert.match(html,/disabled>Prepare while connected/);
 });
+
+test('published Safety & Tools offers required assignment only to eligible staff and sections', () => {
+  const module = { id: 8, moduleId: 2, version: '0.2.0', status: 'published', tools: [], title: 'Safety & Tools' };
+  const active = { status: 'active', courseCode: 'MB-304L' };
+  const classes = [
+    { ...active, id: 11, name: 'Available section' },
+    { ...active, id: 12, name: 'Assigned section', moduleAssignments: [{ moduleId: 2, versionId: 8, required: true }] },
+    { ...active, id: 13, name: 'Archived section', status: 'archived' },
+  ];
+  for (const role of ['admin', 'instructor']) {
+    const html = safetyWorkspace([module], role, { role }, { classes });
+    assert.match(html, /data-assign-learning-module="8"/);
+    assert.match(html, /<option value="11">Available section/);
+    assert.match(html, /Assigned to Assigned section/);
+    assert.doesNotMatch(html, /option value="12"|Archived section/);
+  }
+  assert.doesNotMatch(safetyWorkspace([module], 'program_head', {}, { classes }), /data-assign-learning-module/);
+  assert.doesNotMatch(safetyWorkspace([module], 'student', {}, { classes }), /data-assign-learning-module/);
+});
