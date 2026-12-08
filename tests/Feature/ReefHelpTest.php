@@ -85,7 +85,7 @@ class ReefHelpTest extends TestCase
             foreach (['PRIVATE_IDENT', '761', '@', '67/80', $this->student->first_name, $this->section->name] as $private) {
                 $this->assertStringNotContainsString($private, $r['input']);
             }
-            return $r['store'] === false && $r['model'] === 'gpt-6-luna';
+            return $r['store'] === false && $r['model'] === 'gpt-6-sol' && $r['reasoning']['effort'] === 'none';
         });
         $this->getJson('/api/help')->assertJsonPath('history.0.question', $question);
         $this->actingAs($this->teacher)->getJson('/api/help')->assertJsonCount(0, 'history');

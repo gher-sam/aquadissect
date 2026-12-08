@@ -15,18 +15,27 @@ class TeachingAiProvider
         return is_string($key) && trim($key) !== '' && is_string($model) && trim($model) !== '';
     }
 
+    public static function modelOptions(): array
+    {
+        $model = config('services.lesson_ai.model');
+        $options = ['model' => $model];
+        if (in_array($model, ['gpt-6-sol', 'gpt-6-luna'], true)) {
+            $options['reasoning'] = ['effort' => 'none'];
+        }
+
+        return $options;
+    }
+
     public function propose(string $name, array $schema, string $instructions, array $material, int $maxTokens): ?object
     {
         if (! self::available()) {
             return null;
         }
-        $model = config('services.lesson_ai.model');
         try {
             $response = Http::withToken(config('services.lesson_ai.key'))->acceptJson()
                 ->withoutRedirecting()->connectTimeout(5)->timeout(25)
                 ->post('https://api.openai.com/v1/responses', [
-                    'model' => $model,
-                    ...($model === 'gpt-6-luna' ? ['reasoning' => ['effort' => 'none']] : []),
+                    ...self::modelOptions(),
                     'store' => false,
                     'max_output_tokens' => $maxTokens,
                     'instructions' => $instructions,
