@@ -219,6 +219,8 @@ Retain `Unknown`, `Not done`, `Not available`, or `Pending` when evidence is mis
 
 Use a feature-status matrix with: `Implemented and validated`, `Implemented but awaiting validation`, `In development`, `Planned`, `Deferred`, and `Not available`. Programming completion, content validation, and respondent evaluation are separate states.
 
+For the December 8 submission-format revision, use the supplied capstone Appendix J outline. Chapter III presents the technical background and project plan. Chapter IV integrates the research methods with requirements, design, development, testing and implementation results. Chapter V presents recommendations grounded in the available evidence. Retain the November evaluation period and describe verified December software changes in a separately dated account. Unresolved evidence receives a factual qualification in the text and an entry in a separate private checklist. This is a manuscript organization decision. It does not establish institutional approval or change the research design or observed results.
+
 ## Defense scope and evidence
 
 The demonstration should cover administrator, instructor, and student workflows; class assignment; laboratory tools and safety; Rabbitfish 2.5D hotspots after independent faculty approval, with historical lessons retained; guided procedure; formative activities; quizzes and results; offline operation; and progress reporting.
