@@ -26,7 +26,8 @@ class ClassController extends Controller
 
             return TablePage::from($request, $students, fn ($row) => [
                 $row['name'], $row['identityNumber'], $row['accountStatus'],
-                ($row['moduleStatus']['satisfied'] ?? false) ? 'Complete' : 'Required', $row['attemptCount'], $row['latestResult']['score'] ?? '',
+                $row['safetyLabel'].($row['moduleStatus']['safetyStatus'] === 'completed' && $row['moduleStatus']['safetyExceptionActive'] ? ' · Exception active' : ''),
+                $row['attemptCount'], $row['latestResult']['score'] ?? '',
             ]);
         }
         abort_unless(in_array($table, ['classes', 'activities', 'sections'], true), 422);

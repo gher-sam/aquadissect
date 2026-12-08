@@ -1,4 +1,13 @@
 // Queued progress is provisional; the server controls lesson access.
+export function safetyStatus(gate) {
+  if (!gate) return 'unknown';
+  if (gate.safetyStatus) return gate.safetyStatus;
+  // Older saved section records contain only the aggregate prerequisite counts.
+  if (!gate.required) return 'unassigned';
+  if (!gate.satisfied) return 'blocked';
+  return gate.overridden ? 'exception' : 'completed';
+}
+
 export function queuedModuleProgress(progress) {
   const required = new Set(progress.requiredStepIds || []);
   const completed = [...new Set(progress.completedStepIds || [])];

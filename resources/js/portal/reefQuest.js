@@ -1,6 +1,7 @@
 import { request } from './api.js';
 import { escapeHtml as e } from './format.js';
 import { signOutPending } from './sessionAccess.js';
+import { safetyStatus } from './moduleProgress.js';
 import { animateFeedback } from '../motionPreferences.js';
 
 import { questContexts, questBadgeView } from './reefQuestView.js';
@@ -49,8 +50,12 @@ export function mountReefQuest(root, { getState, openPackage, openSafety }) {
       return;
     }
     const gate = section.prerequisiteStatus;
-    const safetyDone = Boolean(gate?.required && gate.satisfied && !gate.overridden);
-    node('safety').textContent = !gate ? 'Check online' : !gate.required ? 'Not assigned' : gate.overridden ? 'Exception active' : gate.satisfied ? 'Completed' : 'Preparation required';
+    const status = safetyStatus(gate);
+    const safetyDone = status === 'completed';
+    node('safety').textContent = {
+      unknown: 'Check online', unassigned: 'Not assigned', exception: 'Exception active',
+      completed: gate?.safetyExceptionActive ? 'Completed · Exception active' : 'Completed', blocked: 'Preparation required',
+    }[status];
     node('safety-icon').classList.toggle('is-complete', safetyDone);
     node('safety-icon').closest('li')?.classList.toggle('is-step-done', safetyDone);
     node('lesson').textContent = context.ready ? 'Ready to explore' : 'Prerequisite pending';
@@ -58,7 +63,7 @@ export function mountReefQuest(root, { getState, openPackage, openSafety }) {
       if (gate?.lockReason) node('status').textContent = gate.lockReason;
       node('practice').textContent = 'Prerequisite pending';
       node('badge-note').textContent = 'Complete the assigned safety prerequisite or check your teacher’s instructions.';
-      if (gate?.required && !gate.satisfied && !gate.overridden && typeof openSafety === 'function') {
+      if (status === 'blocked' && typeof openSafety === 'function') {
         needsSafety = true;
         node('continue').disabled = false;
         node('continue').innerHTML = 'Complete Safety &amp; Tools <i data-lucide="arrow-right" aria-hidden="true"></i>';

@@ -11,7 +11,7 @@ function statusLabel(status) {
 
 function progressLabel(module) {
   if (module.progress?.pendingSync) return 'Saved on device · awaiting sync';
-  if (module.progress?.completed) return 'Complete';
+  if (module.progress?.completed) return 'Completed';
   if (module.progress?.overrideActive) return 'Access exception active';
   return `${module.progress?.completedSteps || 0} of ${module.progress?.totalSteps || 0} steps`;
 }
@@ -33,6 +33,7 @@ function studentCard(module, { offline = false, classes = [] } = {}) {
     <div class="learning-module-card__body">
       <div class="species-card-topline"><span class="status-badge ${complete ? 'is-online' : ''}">${escapeHtml(progressLabel(module))}</span><small>v${escapeHtml(module.version)}</small></div>
       <h2>${escapeHtml(module.title)}</h2>
+      ${complete && !module.progress?.pendingSync && module.progress?.overrideActive ? '<small>Exception active</small>' : ''}
       ${section ? `<p class="module-version-note">${escapeHtml(section.name)}</p>` : ''}
       <p>${escapeHtml(module.description)}</p>
       ${module.pinned ? '<p class="module-version-note"><i data-lucide="pin" aria-hidden="true"></i> Your started version remains pinned.</p>' : ''}
@@ -121,14 +122,14 @@ function staffCard(module, role, currentUser, classes = []) {
 }
 
 export function safetyWorkspace(modules, role, currentUser, options = {}) {
-  if (!modules.length) {
-    if (role === 'student') {
-      const sections = (options.classes || []).filter(section => section.status === 'active' && section.prerequisiteStatus?.lockReason);
-      if (sections.length) return `<div class="empty-state"><strong>No required Safety &amp; Tools module is available to you</strong>${sections.map(section => `<p><b>${escapeHtml(section.name)}</b> · ${escapeHtml(section.prerequisiteStatus.lockReason)}</p>`).join('')}</div>`;
-    }
-    return '<div class="empty-state"><strong>No Safety &amp; Tools module is assigned</strong><span>Students receive only an independently reviewed and administrator-published version.</span></div>';
+  if (role === 'student') {
+    const sections = (options.classes || []).filter(section => section.status === 'active' &&
+      (section.prerequisiteStatus?.safetyStatus === 'unassigned' || section.prerequisiteStatus?.required === 0));
+    const notices = sections.map(section => `<div class="empty-state"><strong>${escapeHtml(section.name)} · Safety &amp; Tools assignment needed</strong>
+      <p>${escapeHtml(section.prerequisiteStatus.lockReason || 'Ask your instructor to assign the required Safety & Tools module to this section.')}</p></div>`).join('');
+    if (modules.length || notices) return `<div class="learning-module-grid">${modules.map(module => studentCard(module, options)).join('')}${notices}</div>`;
   }
-  if (role === 'student') return `<div class="learning-module-grid">${modules.map((module) => studentCard(module, options)).join('')}</div>`;
+  if (!modules.length) return '<div class="empty-state"><strong>No Safety &amp; Tools module is assigned</strong><span>Students receive only an independently reviewed and administrator-published version.</span></div>';
   return `<div class="learning-module-manager-grid">${modules.map((module) => staffCard(module, role, currentUser, options.classes)).join('')}</div>`;
 }
 

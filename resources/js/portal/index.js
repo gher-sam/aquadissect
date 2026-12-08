@@ -996,7 +996,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
     const revokeOverride = event.target.closest('[data-revoke-module-override]');
     if (revokeOverride) {
       const classId = revokeOverride.closest('[data-class-card]')?.dataset.classCard;
-      if (!await confirmPortalAction({ title: 'Revoke this prerequisite exception?', description: 'The learner or section will need to complete Safety & Tools before opening assigned anatomy lessons.', confirmLabel: 'Revoke exception' })) return;
+      if (!await confirmPortalAction({ title: 'Revoke this prerequisite exception?', description: `Revoke the exception for ${revokeOverride.dataset.exceptionTarget}? Access will be checked against saved completion and any other active exception.`, confirmLabel: 'Revoke exception' })) return;
       try {
         await request(`/api/staff/learning-module-overrides/${revokeOverride.dataset.revokeModuleOverride}`, { method: 'DELETE' });
         await refreshData();

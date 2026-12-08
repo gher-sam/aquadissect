@@ -101,7 +101,9 @@ class StudentJourneyTest extends TestCase
         $activity = [
             'classId' => $class->id, 'completedStepIds' => ['tool-selection'],
             'clientAttemptUuid' => (string) Str::uuid(),
-            'answers' => collect($module->manifest['activity']['questions'])->mapWithKeys(fn ($q) => [$q['id'] => 'deliberately incorrect'])->all(),
+            'answers' => collect($module->manifest['activity']['questions'])->mapWithKeys(fn ($q) => [
+                $q['id'] => collect($q['options'])->first(fn ($option) => $option !== $q['answer']),
+            ])->all(),
             'source' => 'online', 'completedAt' => now()->toIso8601String(),
         ];
         $this->postJson($progressUrl, $activity)->assertCreated()->assertJsonPath('progress.completed', false)->assertJsonPath('progress.activitySubmitted', true)->assertJsonPath('attempt.score', 0);

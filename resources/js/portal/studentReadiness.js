@@ -1,15 +1,17 @@
 import { escapeHtml as e } from './format.js';
+import { safetyStatus } from './moduleProgress.js';
 
 export function readinessSections(classes = [], packages = [], modules = []) {
   return classes.filter(section => section.status === 'active').map(section => {
     const gate = section.prerequisiteStatus;
+    const status = safetyStatus(gate);
     const pending = modules.some(module => String(module.classId) === String(section.id) && module.progress?.pendingSync);
     let safety;
-    if (!gate) safety = { status: 'Check online', detail: 'Reconnect to confirm the required safety activity and your saved status.' };
-    else if (gate.required === 0) safety = { status: 'Not assigned', detail: gate.lockReason || 'Your teacher must assign Safety & Tools to this section.' };
-    else if (gate.satisfied) safety = gate.overridden
-      ? { status: 'Exception active', detail: 'An authorized prerequisite exception permits access. This does not mean the safety activity was completed.' }
-      : { status: 'Complete', detail: 'The server confirms completion of the required safety activity.' };
+    if (status === 'unknown') safety = { status: 'Check online', detail: 'Reconnect to confirm the required safety activity and your saved status.' };
+    else if (status === 'unassigned') safety = { status: 'Not assigned', detail: gate.lockReason || 'Your teacher must assign Safety & Tools to this section.' };
+    else if (status === 'exception') safety = { status: 'Exception active', detail: 'A documented exception satisfies the Safety & Tools prerequisite.' };
+    else if (status === 'completed') safety = { status: 'Completed', detail: gate.safetyExceptionActive
+      ? 'Safety & Tools is complete. A documented exception is also active.' : 'The server confirms completion of the required safety activity.' };
     else safety = pending
       ? { status: 'Waiting to synchronize', detail: 'Device progress is not yet confirmed by the server. Reconnect and retry synchronization.' }
       : { status: 'To do', detail: 'Finish every required step and submit the tool-selection activity in Safety & Tools.' };
@@ -33,7 +35,7 @@ export function studentReadinessView(tutorials = {}, classes = [], { user = null
   const sections = readinessSections(classes, packages, learningModules);
   const badgeTone = (status) => {
     if (offline) return 'is-warning';
-    if (['Complete', 'Ready to open', 'Viewed'].includes(status)) return 'is-done';
+    if (['Completed', 'Ready to open', 'Viewed'].includes(status)) return 'is-done';
     if (['To do', 'Locked', 'Waiting to synchronize', 'Check online', 'In progress'].includes(status)) return 'is-warning';
     return '';
   };

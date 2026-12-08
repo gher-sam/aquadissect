@@ -3,8 +3,36 @@ import assert from 'node:assert/strict';
 import { queuedModuleProgress, moduleSaveMessage } from '../../resources/js/portal/moduleProgress.js';
 
 import { safetyWorkspace } from '../../resources/js/portal/safetyTools.js';
+import { classCards } from '../../resources/js/portal/dashboards.js';
 
 const requiredStepIds = ['orientation', 'handling', 'tool-selection'];
+test('mixed section assignments keep each missing-assignment reason visible', () => {
+  const sections = [
+    { id: 1, name: 'Section A', status: 'active', prerequisiteStatus: { required: 1 } },
+    { id: 2, name: 'Section B', status: 'active', prerequisiteStatus: { required: 0, safetyStatus: 'unassigned', lockReason: 'Ask staff to assign the published module.' } },
+  ];
+  const html = safetyWorkspace([{ id: 5, classId: 1, title: 'Safety & Tools', version: '1', progress: { completed: true, overrideActive: true } }], 'student', {}, { classes: sections });
+  assert.match(html, /data-open-learning-module="5" data-module-class-id="1"/);
+  assert.match(html, /Completed/);
+  assert.match(html, /Exception active/);
+  assert.match(html, /Section B · Safety &amp; Tools assignment needed/);
+  assert.match(html, /Ask staff to assign the published module/);
+});
+
+test('staff see disjoint totals and identifiable exception targets for revocation', () => {
+  const section = { id: 1, code: 'A', name: 'Section A', assignments: [], students: [{ id: 4, name: 'Test Learner', identityNumber: 'QA-4' }],
+    safetySummary: { completed: 3, exception: 1, blocked: 2 }, studentCount: 6,
+    moduleAssignments: [{ moduleId: 7, slug: 'lab-safety-tools', title: 'Safety & Tools', version: '1', required: true }],
+    moduleOverrides: [{ id: 1, moduleId: 7, studentId: 4, reason: 'Test reason' }, { id: 2, moduleId: 7, studentId: null, reason: 'Test reason' }] };
+  const html = classCards([section], 'instructor');
+  assert.match(html, /Completed<\/dt><dd>3/);
+  assert.match(html, /Incomplete with exception<\/dt><dd>1/);
+  assert.match(html, /Incomplete and blocked<\/dt><dd>2/);
+  assert.match(html, /data-exception-target="Test Learner \(QA-4\) · Section A"/);
+  assert.match(html, /data-exception-target="Entire section · Section A"/);
+  assert.doesNotMatch(classCards([section], 'student'), /Incomplete and blocked|data-exception-target/);
+});
+
 test('early offline activity never completes missing steps', () => {
   const result = queuedModuleProgress({ requiredStepIds, completedStepIds:['tool-selection'], answers:{q1:'x'} });
   assert.equal(result.completed, false);

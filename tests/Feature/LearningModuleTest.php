@@ -194,10 +194,17 @@ class LearningModuleTest extends TestCase
         $complete = $this->progressPayload($class->id, $stepIds) + [
             'clientAttemptUuid' => $attemptUuid,
             'answers' => collect($version->manifest['activity']['questions'])->mapWithKeys(
-                fn (array $question) => [$question['id'] => 'deliberately incorrect'],
+                fn (array $question) => [$question['id'] => collect($question['options'])->first(fn ($option) => $option !== $question['answer'])],
             )->all(),
         ];
-        $this->actingAs($student)->postJson("/api/learning-module-versions/{$version->id}/progress", $complete)
+        $url = "/api/learning-module-versions/{$version->id}/progress";
+        $firstQuestion = array_key_first($complete['answers']);
+        foreach ([[], array_slice($complete['answers'], 1, null, true), [$firstQuestion => 'Unknown option'] + $complete['answers'], $complete['answers'] + ['unknown' => 'extra']] as $invalid) {
+            $this->actingAs($student)->postJson($url, array_replace($complete, ['answers' => $invalid]))
+                ->assertUnprocessable()->assertJsonValidationErrors('answers');
+        }
+        $this->assertDatabaseCount('learning_module_attempts', 0);
+        $this->actingAs($student)->postJson($url, $complete)
             ->assertCreated()
             ->assertJsonPath('progress.completed', true)
             ->assertJsonPath('attempt.score', 0);
@@ -235,7 +242,36 @@ class LearningModuleTest extends TestCase
         $this->assertSame(2, LearningModuleOverride::query()->count());
     }
 
-    public function test_pre_rollout_anatomy_attempt_receives_a_legacy_exception(): void
+    public function test_roster_counts_active_enrollments_and_searches_completion_independently_of_exceptions(): void
+    {
+        $version = $this->publishCurrentVersion();
+        $class = $this->learningClass();
+        $student = $this->student();
+        $other = User::factory()->create(['role' => User::ROLE_STUDENT, 'status' => User::STATUS_ACTIVE]);
+        ClassEnrollment::create(['class_id' => $class->id, 'user_id' => $other->id, 'status' => 'active']);
+        $steps = $version->manifest['requiredStepIds'];
+        $url = "/api/learning-module-versions/{$version->id}/progress";
+        $this->actingAs($student)->postJson($url, $this->progressPayload($class->id, [$steps[0]]))->assertCreated();
+        $offline = $this->progressPayload($class->id, array_slice($steps, 1));
+        $offline['source'] = 'offline';
+        $offline['answers'] = array_column($version->manifest['activity']['questions'], 'answer', 'id');
+        $offline['clientAttemptUuid'] = (string) Str::uuid();
+        $this->postJson($url, $offline)->assertCreated()->assertJsonPath('progress.completed', true);
+        $this->actingAs($this->instructor())->postJson("/api/staff/classes/{$class->id}/learning-modules/{$version->learning_module_id}/overrides",
+            ['reason' => 'Synthetic whole-section exception for this test.'])->assertCreated();
+        $summary = collect($this->getJson('/api/classes')->assertOk()->json('classes'))->firstWhere('id', $class->id)['safetySummary'];
+        $this->assertSame(1, $summary['completed']);
+        $this->assertSame($summary['enrolled'] - 1, $summary['exception']);
+        $this->assertSame(0, $summary['blocked']);
+        $this->getJson("/api/classes?table=section-students&classId={$class->id}&q=Completed")->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('rows.0.id', $student->id)
+            ->assertJsonPath('rows.0.moduleStatus.safetyExceptionActive', true);
+        $this->getJson("/api/classes?table=section-students&classId={$class->id}&q=Exception")->assertOk()
+            ->assertJsonPath('total', $summary['enrolled']);
+        $this->actingAs($student)->getJson('/api/classes')->assertJsonPath('classes.0.safetySummary', null);
+    }
+
+    public function test_pre_rollout_exception_is_granted_once_and_revocation_survives_republication(): void
     {
         $student = $this->student();
         $class = $this->learningClass();
@@ -263,6 +299,12 @@ class LearningModuleTest extends TestCase
             'revoked_at' => null,
         ]);
         $this->actingAs($student)->getJson('/api/species')->assertJsonPath('species.0.locked', false);
+        $exception = LearningModuleOverride::where('user_id', $student->id)->sole();
+        $this->actingAs($this->instructor())->deleteJson("/api/staff/learning-module-overrides/{$exception->id}")->assertOk();
+        $this->submitReviewAndPublish(LearningModuleVersion::where('version', '0.2.0')->firstOrFail());
+        $this->assertDatabaseCount('learning_module_overrides', 1);
+        $this->assertNotNull($exception->fresh()->revoked_at);
+        $this->actingAs($student)->getJson('/api/species')->assertJsonPath('species.0.locked', true);
     }
 
     public function test_started_learners_remain_pinned_when_a_new_version_is_published(): void

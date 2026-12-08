@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ClassModuleAssignment;
 use App\Models\LearningClass;
+use App\Models\LearningModule;
 use App\Models\LearningModuleOverride;
 use App\Models\LearningModuleVersion;
 use App\Models\LessonResult;
@@ -120,6 +121,9 @@ class LearningModuleLifecycle
         }
 
         return DB::transaction(function () use ($version, $actor, $classIds): array {
+            LearningModule::query()->whereKey($version->learning_module_id)->lockForUpdate()->firstOrFail();
+            $initialRollout = !LearningModuleVersion::query()->where('learning_module_id', $version->learning_module_id)
+                ->whereNotNull('published_at')->exists();
             $classes = LearningClass::query()->whereIn('id', $classIds)->where('status', 'active')
                 ->whereHas('course', fn ($query) => $query->where('code', 'MB-304L'))->lockForUpdate()->get();
             if ($classes->count() !== count($classIds)) {
@@ -158,13 +162,17 @@ class LearningModuleLifecycle
                 );
                 $assigned++;
 
-                $legacyStudents = LessonResult::query()->where('class_id', $class->id)->distinct()->pluck('user_id');
+                if (!$initialRollout || !$assignment->wasRecentlyCreated) {
+                    continue;
+                }
+                $legacyStudents = LessonResult::query()->where('class_id', $class->id)
+                    ->where('submitted_at', '<=', $version->published_at)->distinct()->pluck('user_id');
                 foreach ($legacyStudents as $studentId) {
                     $exists = LearningModuleOverride::query()->where([
                         'class_id' => $class->id,
                         'user_id' => $studentId,
                         'learning_module_id' => $version->learning_module_id,
-                    ])->whereNull('revoked_at')->exists();
+                    ])->exists();
                     if (! $exists) {
                         LearningModuleOverride::query()->create([
                             'class_id' => $class->id,

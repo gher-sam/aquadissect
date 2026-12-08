@@ -42,6 +42,13 @@ class ClassPresenter
             $students = $class->enrollments->filter(fn ($enrollment) => $enrollment->user?->role === User::ROLE_STUDENT)
                 ->map(function ($enrollment) use ($results, $class): array {
                     $attempts = $results->get($enrollment->user_id, collect());
+                    $status = $this->gate->status($enrollment->user, $class->id);
+                    $safetyLabel = match ($status['safetyStatus']) {
+                        'completed' => 'Completed',
+                        'exception' => 'Exception active',
+                        'blocked' => 'Required',
+                        default => 'Not assigned',
+                    };
 
                     return [
                         'id' => $enrollment->user_id,
@@ -53,13 +60,25 @@ class ClassPresenter
                         'enrollmentStatus' => $enrollment->status,
                         'attemptCount' => $attempts->count(),
                         'latestResult' => $attempts->first()?->portalPayload(),
-                        'moduleStatus' => $this->gate->status($enrollment->user, $class->id),
+                        'moduleStatus' => $status,
+                        'safetyLabel' => $safetyLabel,
                     ];
                 })->values()->all();
         }
 
         $visibleSlugs = config('species-packages.visible_slugs', ['rabbitfish']);
         $prerequisite = $viewer->role === User::ROLE_STUDENT ? $this->gate->status($viewer, $class->id) : null;
+        $summary = null;
+        if ($viewer->role !== User::ROLE_STUDENT && $class->status === 'active') {
+            $enrolled = collect($students)->where('enrollmentStatus', 'active');
+            $byStatus = $enrolled->countBy('moduleStatus.safetyStatus');
+            $summary = [
+                'enrolled' => $enrolled->count(),
+                'completed' => $byStatus->get('completed', 0),
+                'exception' => $byStatus->get('exception', 0),
+                'blocked' => $byStatus->get('blocked', 0) + $byStatus->get('unassigned', 0),
+            ];
+        }
 
         return [
             'id' => $class->id,
@@ -71,6 +90,7 @@ class ClassPresenter
             'sectionCode' => $class->section_code,
             'status' => $class->status,
             'prerequisiteStatus' => $prerequisite,
+            'safetySummary' => $summary,
             'passwordResetsEnabled' => (bool) config('student-setup.initial_password_enabled'),
             'studentCount' => $class->enrollments->where('status', 'active')->count(),
             'instructors' => $class->instructors->map(fn ($item) => [
@@ -93,6 +113,7 @@ class ClassPresenter
             'moduleAssignments' => $class->moduleAssignments->where('active', true)->map(fn ($assignment) => [
                 'id' => $assignment->id,
                 'moduleId' => $assignment->learning_module_id,
+                'slug' => $assignment->module?->slug,
                 'versionId' => $assignment->learning_module_version_id,
                 'title' => $assignment->module?->title,
                 'version' => $assignment->version?->version,

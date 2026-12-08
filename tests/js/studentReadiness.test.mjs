@@ -15,6 +15,12 @@ test('documented exceptions permit access without claiming safety completion', (
   assert.equal(result[0].safety.status, 'Exception active');
   assert.equal(result[0].lessons[0].status, 'Ready to open');
 });
+test('a completed learner retains completion when an exception is also active', () => {
+  const [result] = readinessSections([section(1, { required: 1, satisfied: true, completed: 1, overridden: 1, safetyStatus: 'completed', safetyExceptionActive: true })], packages);
+  assert.equal(result.safety.status, 'Completed');
+  assert.match(result.safety.detail, /exception is also active/);
+  assert.equal(result.lessons[0].status, 'Ready to open');
+});
 test('queued safety completion remains pending and the lesson stays locked', () => {
   const result = readinessSections([section(1, { required: 1, satisfied: false })], packages, [{ classId: 1, progress: { completed: true, pendingSync: true } }]);
   assert.equal(result[0].safety.status, 'Waiting to synchronize');

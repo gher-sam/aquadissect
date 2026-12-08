@@ -40,8 +40,10 @@ class NotebookReadinessTest extends TestCase
         }
         $response = $this->actingAs($student)->getJson('/api/classes')->assertOk();
         $section = collect($response->json('classes'))->firstWhere('id', $class->id);
-        $this->assertSame(['satisfied' => false, 'required' => 1, 'completed' => 0, 'overridden' => 0],
-            \Illuminate\Support\Arr::except($section['prerequisiteStatus'], 'lockReason'));
+        $this->assertSame([
+            'satisfied' => false, 'required' => 1, 'completed' => 0, 'overridden' => 0,
+            'safetyStatus' => 'blocked', 'safetyExceptionActive' => false,
+        ], \Illuminate\Support\Arr::except($section['prerequisiteStatus'], 'lockReason'));
         $this->assertStringContainsString('tool-selection activity', $section['prerequisiteStatus']['lockReason']);
         $this->assertSame([], $section['students']);
         foreach ($before as $table => $records) {
@@ -56,5 +58,7 @@ class NotebookReadinessTest extends TestCase
         $this->assertTrue($gate['satisfied']);
         $this->assertSame(0, $gate['completed']);
         $this->assertSame(1, $gate['overridden']);
+        $this->assertSame('exception', $gate['safetyStatus']);
+        $this->assertTrue($gate['safetyExceptionActive']);
     }
 }

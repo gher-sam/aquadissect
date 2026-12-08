@@ -22,7 +22,7 @@ class LearningModuleProgressController extends Controller
             'completedStepIds' => ['required', 'array'],
             'completedStepIds.*' => ['string', 'max:100'],
             'clientAttemptUuid' => ['nullable', 'required_with:answers', 'uuid'],
-            'answers' => ['nullable', 'array'],
+            'answers' => ['nullable', 'array', 'min:1'],
             'answers.*' => ['nullable', 'string', 'max:500'],
             'source' => ['required', Rule::in(['online', 'offline'])],
             'completedAt' => ['required', 'date'],

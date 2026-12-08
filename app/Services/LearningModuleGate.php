@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class LearningModuleGate
 {
-    /** @return array{satisfied: bool, required: int, completed: int, overridden: int, lockReason: ?string} */
+    /** @return array{satisfied: bool, required: int, completed: int, overridden: int, safetyStatus: string, safetyExceptionActive: bool, lockReason: ?string} */
     public function status(User $user, int $classId): array
     {
         $assignments = ClassModuleAssignment::query()
@@ -29,31 +29,35 @@ class LearningModuleGate
             ->get();
         $completed = 0;
         $overridden = 0;
+        $pending = 0;
+        $safetyStatus = 'unassigned';
+        $safetyExceptionActive = false;
 
         foreach ($assignments as $assignment) {
-            if ($this->hasOverride($user, $assignment)) {
-                $overridden++;
-
-                continue;
-            }
-            if (LearningModuleProgress::query()
+            $exception = $this->hasOverride($user, $assignment);
+            $complete = LearningModuleProgress::query()
                 ->where('user_id', $user->id)
                 ->where('class_id', $classId)
                 ->whereHas('version', fn ($query) => $query
                     ->where('learning_module_id', $assignment->learning_module_id))
-                ->whereNotNull('completed_at')->exists()) {
-                $completed++;
+                ->whereNotNull('completed_at')->exists();
+            $completed += (int) $complete;
+            $overridden += (int) $exception;
+            $pending += (int) (!$complete && !$exception);
+            if ($assignment->module->slug === LearningModule::SAFETY_TOOLS_SLUG) {
+                $safetyStatus = $complete ? 'completed' : ($exception ? 'exception' : 'blocked');
+                $safetyExceptionActive = $exception;
             }
         }
 
         $lockReason = null;
-        if (! $assignments->contains(fn ($assignment) => $assignment->module->slug === LearningModule::SAFETY_TOOLS_SLUG)) {
+        if ($safetyStatus === 'unassigned') {
             $published = LearningModuleVersion::query()->where('status', LearningModuleVersion::STATUS_PUBLISHED)
                 ->whereHas('module', fn ($query) => $query->where('slug', LearningModule::SAFETY_TOOLS_SLUG))->exists();
             $lockReason = $published
                 ? 'Your instructor or administrator must assign the published Safety & Tools module as required for this section before you can open the lesson.'
                 : 'No Safety & Tools version is available for assignment. An administrator must publish a reviewed version, then staff must assign it to your section.';
-        } elseif ($assignments->count() !== $completed + $overridden) {
+        } elseif ($pending > 0) {
             $lockReason = 'Complete every required Safety & Tools step and submit the tool-selection activity, or ask your instructor about a documented exception.';
         }
 
@@ -62,6 +66,8 @@ class LearningModuleGate
             'required' => $assignments->count(),
             'completed' => $completed,
             'overridden' => $overridden,
+            'safetyStatus' => $safetyStatus,
+            'safetyExceptionActive' => $safetyExceptionActive,
             'lockReason' => $lockReason,
         ];
     }

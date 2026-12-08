@@ -200,31 +200,53 @@ export function adminDashboard(pendingUsers, packages, classes) {
     </div>`;
 }
 
+function sectionSafetySummary(summary) {
+  return `<dl class="module-audit-grid" aria-label="Safety &amp; Tools completion for active enrollments">
+    <div><dt>Completed</dt><dd>${summary.completed}</dd></div>
+    <div><dt>Incomplete with exception</dt><dd>${summary.exception}</dd></div>
+    <div><dt>Incomplete and blocked</dt><dd>${summary.blocked}</dd></div>
+  </dl>`;
+}
+
+function exceptionList(section, moduleId) {
+  const overrides = (section.moduleOverrides || []).filter(item => item.moduleId === moduleId);
+  if (!overrides.length) return '<small>No active prerequisite exceptions.</small>';
+  return `<ul>${overrides.map(item => {
+    const learner = section.students?.find(student => student.id === item.studentId);
+    const account = learner?.identityNumber || (item.studentId != null ? `account #${item.studentId}` : '');
+    const target = item.studentId == null ? `Entire section · ${section.name}`
+      : `${learner?.name || 'Learner'} (${account}) · ${section.name}`;
+    const label = escapeHtml(target);
+    return `<li><strong>${label}</strong> <span>${escapeHtml(item.reason)}</span>
+      <button class="portal-link" type="button" data-revoke-module-override="${item.id}" data-exception-target="${label}" aria-label="Revoke exception for ${label}">Revoke</button></li>`;
+  }).join('')}</ul>`;
+}
+
 export function classCards(classes, role = 'student') {
   return classes.length ? `<div class="class-grid">${classes.map((item) => {
-    const module = item.moduleAssignments?.[0];
+    const module = item.moduleAssignments?.find(entry => entry.slug === 'lab-safety-tools');
     const moduleSummary = module ? `<div class="class-module-summary"><i data-lucide="shield-check" aria-hidden="true"></i><span><strong>${escapeHtml(module.title)}</strong><small>v${escapeHtml(module.version)} · ${module.required ? 'Required' : 'Optional'}</small></span></div>` : '<div class="class-module-summary"><i data-lucide="circle-dashed" aria-hidden="true"></i><span><strong>No safety module assigned</strong></span></div>';
     const studentActions = role === 'student' && item.status === 'active' ? item.assignments.map((assignment) => assignment.locked
       ? `<div class="prerequisite-notice"><i data-lucide="lock-keyhole" aria-hidden="true"></i><span>${escapeHtml(item.prerequisiteStatus?.lockReason || 'Complete Safety & Tools for this section.')}</span><button type="button" data-portal-page="safety">Safety &amp; Tools</button></div>`
       : `<button class="portal-secondary" type="button" data-open-package="${assignment.packageId}" data-class-id="${item.id}">Open ${escapeHtml(assignment.commonName || 'lesson')} for this section</button>`).join('') : '';
-    const overrides = ['instructor', 'admin'].includes(role) && module ? `<div class="override-panel"><form data-section-override="${item.id}" data-module-id="${module.moduleId}"><label class="portal-field">Section exception reason<input name="reason" minlength="10" required placeholder="Document why this section may proceed"></label><button class="portal-secondary" type="submit">Grant section exception</button></form>${(item.moduleOverrides || []).length ? `<ul>${item.moduleOverrides.map((override) => `<li><span>${override.studentId ? 'Learner exception' : 'Section exception'}: ${escapeHtml(override.reason)}</span><button class="portal-link" type="button" data-revoke-module-override="${override.id}">Revoke</button></li>`).join('')}</ul>` : '<small>No active prerequisite exceptions.</small>'}</div>` : '';
-    return `<article class="class-card" data-class-card="${item.id}"><span class="portal-kicker">${escapeHtml(item.courseCode || 'MB-304L')} · ${escapeHtml(item.code)}</span><h2>${escapeHtml(item.name)}</h2><p>${escapeHtml(item.academicYear || 'Legacy')} · ${escapeHtml(item.semester || 'Unassigned')} semester · ${escapeHtml(item.status || 'active')}</p><p>${item.studentCount} enrolled learner${item.studentCount === 1 ? '' : 's'}</p>${moduleSummary}<ul>${item.assignments.map((assignment) => `<li><strong>${escapeHtml(assignment.commonName || 'Species')}</strong><span>v${escapeHtml(assignment.version || '')}${assignment.locked ? ' · Locked' : ''} · ${assignment.dueAt ? `Due ${escapeHtml(formatDate(assignment.dueAt))}` : 'No due date'}</span></li>`).join('') || '<li><span>No species assigned</span></li>'}</ul>${studentActions}${role !== 'student' ? `<details class="roster-details"><summary>View students, safety status, and progress</summary>${studentTable(item.students || [], item, role)}</details>${overrides}` : ''}</article>`;
+    const overrides = ['instructor', 'admin'].includes(role) && module ? `<div class="override-panel"><form data-section-override="${item.id}" data-module-id="${module.moduleId}"><label class="portal-field">Section exception reason<input name="reason" minlength="10" required placeholder="Document why this section may proceed"></label><button class="portal-secondary" type="submit">Grant section exception</button></form>${exceptionList(item, module.moduleId)}</div>` : '';
+    return `<article class="class-card" data-class-card="${item.id}"><span class="portal-kicker">${escapeHtml(item.courseCode || 'MB-304L')} · ${escapeHtml(item.code)}</span><h2>${escapeHtml(item.name)}</h2><p>${escapeHtml(item.academicYear || 'Legacy')} · ${escapeHtml(item.semester || 'Unassigned')} semester · ${escapeHtml(item.status || 'active')}</p><p>${item.studentCount} enrolled learner${item.studentCount === 1 ? '' : 's'}</p>${moduleSummary}${role !== 'student' && item.safetySummary ? sectionSafetySummary(item.safetySummary) : ''}<ul>${item.assignments.map((assignment) => `<li><strong>${escapeHtml(assignment.commonName || 'Species')}</strong><span>v${escapeHtml(assignment.version || '')}${assignment.locked ? ' · Locked' : ''} · ${assignment.dueAt ? `Due ${escapeHtml(formatDate(assignment.dueAt))}` : 'No due date'}</span></li>`).join('') || '<li><span>No species assigned</span></li>'}</ul>${studentActions}${role !== 'student' ? `<details class="roster-details"><summary>View students, safety status, and progress</summary>${studentTable(item.students || [], item, role)}</details>${overrides}` : ''}</article>`;
   }).join('')}</div>` : '<div class="empty-state"><strong>No sections are linked to this account</strong><span>The administrator assigns instructors and enrolls students in MB 304L sections.</span></div>';
 }
 
 function studentTable(students, learningClass, role = 'admin') {
-  const columns = ['Student', 'Institutional ID', 'Account', 'Safety prerequisite', 'Attempts', 'Latest result'];
+  const columns = ['Student', 'Institutional ID', 'Account', 'Safety prerequisite', 'Anatomy attempts', 'Latest result'];
   if (['admin', 'instructor'].includes(role) && learningClass.passwordResetsEnabled) columns.push('Account support');
   return `<div data-section-roster="${learningClass.id}">${rosterTable('class-students-' + learningClass.id, 'Student progress for ' + learningClass.name, columns, '')}</div>`;
 }
 
 function studentProgressRows(records, learningClass, role) {
-  const module = learningClass.moduleAssignments?.[0];
+  const module = learningClass.moduleAssignments?.find(entry => entry.slug === 'lab-safety-tools');
   const support = ['admin', 'instructor'].includes(role) && learningClass.passwordResetsEnabled;
   return records.map((item) => {
     const status = item.moduleStatus;
-    const safety = !status?.required ? 'Not assigned' : status.satisfied ? (status.overridden ? 'Exception active' : 'Complete') : 'Required';
-    return `<tr><td data-label="Student">${escapeHtml(item.name)}</td><td data-label="Institutional ID">${escapeHtml(item.identityNumber || '—')}</td><td data-label="Account">${escapeHtml(item.accountStatus)}</td><td data-label="Safety prerequisite"><span class="status-badge ${status?.satisfied ? 'is-online' : ''}">${escapeHtml(safety)}</span>${role !== 'program_head' && module && !status?.satisfied ? `<form class="learner-override-form" data-learner-override="${learningClass.id}" data-module-id="${module.moduleId}" data-student-id="${item.id}"><input name="reason" aria-label="Reason for ${escapeHtml(item.name)} exception" minlength="10" required placeholder="Document reason"><button class="portal-link" type="submit">Grant exception</button></form>` : ''}</td><td data-label="Attempts">${item.attemptCount}</td><td data-label="Latest result">${item.latestResult ? `${item.latestResult.score} / ${item.latestResult.total}` : '—'}</td>${support ? `<td data-label="Account support">${studentPasswordActions(item, learningClass.id)}</td>` : ''}</tr>`;
+    const alsoExempt = status?.safetyStatus === 'completed' && status.safetyExceptionActive;
+    return `<tr><td data-label="Student">${escapeHtml(item.name)}</td><td data-label="Institutional ID">${escapeHtml(item.identityNumber || '—')}</td><td data-label="Account">${escapeHtml(item.accountStatus)}</td><td data-label="Safety prerequisite"><span class="status-badge ${status?.satisfied ? 'is-online' : ''}">${escapeHtml(item.safetyLabel)}</span>${alsoExempt ? ' <small>Exception active</small>' : ''}${role !== 'program_head' && module && !status?.satisfied ? `<form class="learner-override-form" data-learner-override="${learningClass.id}" data-module-id="${module.moduleId}" data-student-id="${item.id}"><input name="reason" aria-label="Reason for ${escapeHtml(item.name)} exception" minlength="10" required placeholder="Document reason"><button class="portal-link" type="submit">Grant exception</button></form>` : ''}</td><td data-label="Anatomy attempts">${item.attemptCount}</td><td data-label="Latest result">${item.latestResult ? `${item.latestResult.score} / ${item.latestResult.total}` : '—'}</td>${support ? `<td data-label="Account support">${studentPasswordActions(item, learningClass.id)}</td>` : ''}</tr>`;
   }).join('');
 }
 
