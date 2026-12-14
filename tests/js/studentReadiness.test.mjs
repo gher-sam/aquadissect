@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import { readinessSections, studentReadinessView } from '../../resources/js/portal/studentReadiness.js';
 globalThis.window = { AQUADISSECT_ROUTES: { about: '/help' } };
 const packages = [{ id: 7, status: 'published', version: 'qa.1' }];
+test('a listed new species uses its own escaped name, package and section on the checklist', () => {
+  const group = section(5, { required: 1, completed: 1, satisfied: true });
+  group.assignments.push({speciesSlug: 'fixture', catalogVisible: true, packageId: 8});
+  const html = studentReadinessView({}, [group], {packages: [...packages, {id:8, status:'published', commonName:'QA <Fish>', version:'1.0.0'}]});
+  assert.match(html, /data-open-package="8" data-class-id="5">Open QA &lt;Fish&gt;/);
+  assert.doesNotMatch(html, /<Fish>/);
+});
 const section = (id, gate) => ({ id, name: `QA section ${id}`, status: 'active', prerequisiteStatus: gate, assignments: [{ speciesSlug: 'rabbitfish', packageId: 7, locked: !gate.satisfied }] });
 test('readiness keeps two sections independent even when they share a lesson', () => {
   const result = readinessSections([section(1, { required: 1, satisfied: false }), section(2, { required: 1, completed: 1, satisfied: true })], packages);

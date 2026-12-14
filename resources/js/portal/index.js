@@ -530,7 +530,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
       const draftId = new URLSearchParams(window.location.search).get('draft');
       const draft = state.species.find(item => item.status === 'draft' && String(item.id) === draftId);
       if (draft && ['instructor', 'admin'].includes(state.currentUser.role)) {
-        elements.manager.insertAdjacentHTML('afterbegin', `<section class="workspace-panel"><h2>Saved lesson draft · v${escapeHtml(draft.version)}</h2><button class="portal-primary" type="button" data-submit-package="${draft.id}">Send for faculty review</button></section>`);
+        elements.manager.insertAdjacentHTML('afterbegin', `<section class="workspace-panel"><h2>Saved lesson draft · ${escapeHtml(draft.commonName)} v${escapeHtml(draft.version)}</h2><button class="portal-secondary" type="button" data-open-package="${draft.id}">Preview draft</button> <button class="portal-primary" type="button" data-submit-package="${draft.id}">Send for faculty review</button></section>`);
       }
     }
     if (name === 'prompt-studio') elements.promptStudio.innerHTML = promptStudio(state.learningModules);
@@ -876,6 +876,16 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
     }
     if (event.target.closest('[data-finish-signout]')) { await finishServerSignOut(); return; }
     if (signOutPending()) return;
+    const createSpecies = event.target.closest('[data-add-species]');
+    if (createSpecies && state.currentUser?.role === 'admin') {
+      createSpecies.disabled = true;
+      try {
+        const { openSpeciesEditor } = await import('./speciesEditor.js');
+        if (createSpecies.isConnected && !signOutPending()) openSpeciesEditor(createSpecies);
+      } catch (error) { showToast(error.message, { tone: 'error', persistent: true }); }
+      finally { createSpecies.disabled = false; }
+      return;
+    }
     if (event.target.closest('[data-retry-learning-sync]')) { await synchronizeLearningRecords(); return; }
     const visibilityButton = event.target.closest('[data-password-toggle]');
     if (visibilityButton) {
@@ -1246,7 +1256,7 @@ export function setupAquaPortal({ app, onOpenPackage, onLeaveLesson = () => {} }
       event.preventDefault();
       const message = event.target.querySelector('[data-import-message]');
       try {
-        await request('/api/instructor/species-packages', { method: 'POST', body: new FormData(event.target) });
+        await request(`/api/${state.currentUser.role}/species-packages`, { method: 'POST', body: new FormData(event.target) });
         await refreshData();
         showToast('Package validated and imported as a draft');
       } catch (error) { setMessage(message, error.message); }

@@ -85,9 +85,11 @@ In the required layered viewer, scroll over the specimen or use the anatomy-dept
 
 ## Species package format
 
-An `.aqpack` is a ZIP-based, data-only archive with `manifest.json`, anatomy/lesson/quiz JSON, and mandatory natural, external, and internal PNG, JPEG, or WebP images. A data-only GLB model is optional. Uploaded packages cannot contain PHP, JavaScript, HTML, SVG, executable viewer adapters, absolute/traversal paths, duplicate entries, undeclared files, or invalid hashes. Uploads are limited to 100 MB and 250 MB after expansion, validated in private quarantine, and moved atomically into immutable versioned storage.
+An `.aqpack` is a ZIP-based, data-only archive with `manifest.json`, anatomy/lesson/quiz JSON, and mandatory natural, external, and internal PNG, JPEG, or WebP images. A data-only GLB model is optional. Uploaded packages cannot contain PHP, JavaScript, HTML, SVG, executable viewer adapters, absolute/traversal paths, duplicate entries, undeclared files, or invalid hashes. Uploads are limited to 250 MiB and 500 MiB after expansion, validated in private quarantine, and moved atomically into immutable versioned storage.
 
-Instructors can import and submit drafts. Administrators control publishing, active-version selection, archiving, and restoration. Publishing a new version upgrades only assignments without a started attempt; started work remains pinned until an instructor explicitly reassigns it.
+Only administrators may create a species and its first package. Open **Species content → Add species**, supply the scientific identity, safety guidance, lesson details and references, then upload three credited images. Add external and internal structures in teaching order. Trace each visible boundary or record why it is unavailable. At least one outline is required. Each structure carries a guided task. Add formative questions with correct answers, check the summary and save the private v1.0.0 draft. Closing before saving discards the form. Preview the saved version and send it for independent faculty review.
+
+Administrators may also import prepared archives for new species with `catalogVisibility` set to `listed`. Instructors can import and submit revisions of accessible existing lessons. Administrators control publishing, active-version selection, archiving, and restoration. Publishing a new version upgrades only assignments without a started attempt; started work remains pinned until an instructor explicitly reassigns it.
 
 ## Accounts and MB 304L sections
 

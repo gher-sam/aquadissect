@@ -1,6 +1,23 @@
 # AquaDissect Project 2 Study Alignment
 
-Last confirmed: December 8, 2026
+Last confirmed: December 14, 2026
+
+## December 14, 2026 — Administrator-only species creation
+
+Only an active administrator may add a species and create its initial lesson
+package, including through a prepared archive. This supersedes the earlier
+instructor import permission for new species. Instructors retain authorized
+revision and review work on existing lessons. Program Heads retain oversight
+and independent review. Students cannot create species or author packages.
+
+The administrator supplies the identity, images and credits, safety notice,
+references, custom external and internal structures, image-bound outlines or
+unmapped reasons, explanations, guided tasks and formative questions with keys.
+Save as an immutable draft. Independent review, administrator publication,
+section assignment and Safety & Tools eligibility continue to govern access.
+Rabbitfish remains the study focus. The example fish in the suggestion does
+not authorize specimen selection, scientific claims or publication. This
+engineering decision establishes no faculty validation or research outcome.
 
 ## November 10, 2026: Faculty-authored Rabbitfish clips and instructions
 

@@ -111,11 +111,12 @@ approvals, assignments, scores and learner records remain retained.
 
 ## Adding another species
 
-The default visible study focus stays Rabbitfish. A complete new package may set
+The default visible study focus stays Rabbitfish. A complete new species package must set
 `catalogVisibility` to `listed`; no species-specific JavaScript adapter or code
 whitelist edit is needed. Every structure must then have an image-matched outline
 or a documented unmapped reason, and the package must contain at least one outline.
-Import through the existing instructor package upload. It remains a draft until
+Administrators can use Species content → Add species or import a prepared archive.
+Instructors may import revisions of existing accessible lessons only. The package remains a draft until
 independent review and administrator publication. Students receive only their
 explicitly assigned published version and must satisfy the existing prerequisite.
 Older hidden species and historical records are not automatically re-enabled.

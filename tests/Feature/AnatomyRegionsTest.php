@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ClassEnrollment;
 use App\Models\ClassInstructor;
 use App\Models\LearningClass;
+use App\Models\Species;
 use App\Models\SpeciesAssignment;
 use App\Models\SpeciesPackage;
 use App\Models\User;
@@ -87,7 +88,8 @@ class AnatomyRegionsTest extends TestCase
         $admin = User::where('role', 'admin')->firstOrFail();
         $reviewer = User::factory()->create(['role' => 'program_head', 'first_name' => 'Faculty', 'last_name' => 'Reviewer', 'status' => 'active']);
         $student = User::where('role', 'student')->firstOrFail();
-        $response = $this->actingAs($instructor)->post('/api/instructor/species-packages', ['package' => $this->archive()], ['Accept' => 'application/json'])->assertCreated();
+        $this->actingAs($instructor)->post('/api/instructor/species-packages', ['package' => $this->archive()], ['Accept' => 'application/json'])->assertForbidden();
+        $response = $this->actingAs($admin)->post('/api/admin/species-packages', ['package' => $this->archive()], ['Accept' => 'application/json'])->assertCreated();
         $package = SpeciesPackage::findOrFail($response->json('package.id'));
         $this->assertSame('draft', $package->status);
         $this->getJson('/api/species')->assertJsonFragment(['id' => $package->id]);
@@ -99,7 +101,7 @@ class AnatomyRegionsTest extends TestCase
         $url = '/api/species/'.$package->species->slug.'/packages/'.$package->id.'/manifest?classId='.$section->id;
         $this->actingAs($student)->getJson($url)->assertForbidden();
         $this->actingAs($admin)->postJson('/api/admin/species-packages/'.$package->id.'/publish')->assertUnprocessable();
-        $this->actingAs($instructor)->postJson('/api/instructor/species-packages/'.$package->id.'/submit')->assertOk();
+        $this->actingAs($admin)->postJson('/api/admin/species-packages/'.$package->id.'/submit')->assertOk();
         $this->actingAs($reviewer)->postJson('/api/staff/species-packages/'.$package->id.'/review', ['decision' => 'approved', 'notes' => 'Synthetic engineering review, not biological validation.', 'evidenceReference' => 'Synthetic engineering fixture only', 'curriculumAlignmentConfirmed' => true, 'safetyReviewConfirmed' => true])->assertOk();
         $this->actingAs($admin)->postJson('/api/admin/species-packages/'.$package->id.'/publish')->assertOk();
         $this->actingAs($student)->getJson($url)->assertOk()->assertJsonPath('package.contentData.anatomy.regionMaps.external.parts.test-fin.label', 'Synthetic region');
@@ -108,6 +110,21 @@ class AnatomyRegionsTest extends TestCase
         $this->getJson('/api/classes')->assertJsonFragment(['packageId' => $package->id]);
         $other = User::factory()->create(['role' => 'student', 'status' => 'active']);
         $this->actingAs($other)->getJson($url)->assertForbidden();
+    }
+
+    public function test_instructor_cannot_supply_the_first_package_for_an_empty_species_record(): void
+    {
+        $teacher = User::factory()->create(['role' => 'instructor', 'status' => 'active']);
+        $file = $this->archive(function (&$anatomy, &$manifest): void {
+            $identity = $manifest['species'];
+            Species::create([
+                'slug' => $identity['slug'], 'common_name' => $identity['commonName'],
+                'scientific_name' => $identity['scientificName'], 'taxonomic_group' => $identity['taxonomicGroup'],
+            ]);
+        });
+        $before = SpeciesPackage::count();
+        $this->actingAs($teacher)->post('/api/instructor/species-packages', ['package' => $file], ['Accept' => 'application/json'])->assertForbidden();
+        $this->assertSame($before, SpeciesPackage::count());
     }
 
     public function test_import_rejects_unsafe_or_unbound_annotations(): void

@@ -1,7 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { staffLessonVersions } from '../../resources/js/portal/speciesFocus.js';
-import { speciesLibrary } from '../../resources/js/portal/dashboards.js';
+import { managerView, speciesLibrary } from '../../resources/js/portal/dashboards.js';
+test('only administrators can start a species and instructors can still import revisions', () => {
+  const admin = managerView([], 'admin', { role: 'admin' });
+  assert.match(admin, /data-add-species/);
+  assert.match(admin, /packageImportForm/);
+  const instructor = managerView([], 'instructor', { role: 'instructor' });
+  assert.doesNotMatch(instructor, /data-add-species/);
+  assert.match(instructor, /Import a revision of an existing lesson/);
+  for (const role of ['student','program_head']) {
+    assert.doesNotMatch(managerView([], role, {role}), /data-add-species|packageImportForm/);
+  }
+});
 const old = {id:1,slug:'rabbitfish',version:'1.0.0',status:'review',commonName:'Rabbitfish'};
 const latest = {...old,id:2,version:'1.1.0'};
 test('staff lessons select the newest review version, retaining source records', () => {

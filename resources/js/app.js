@@ -21,6 +21,7 @@ import { referenceFigureFor, showReferenceFigure, closeReferenceFigure, referenc
 import { setupAquaPortal } from './portal/index.js';
 import '../css/style.css';
 import '../css/fishEnhancements.css';
+import '../css/species-editor.css';
 import { showFishDetails } from './fishDetails.js';
 import { setupFishEnhancements } from './portal/fishEnhancements.js';
 import { createUuid } from './uuid.js';
@@ -375,7 +376,7 @@ function updatePrimaryAction() {
     hint.hidden = false;
     hint.classList.toggle('is-ready', found === targets.length);
     hint.textContent = found === targets.length
-      ? `All ${targets.length} required structures reviewed — ready to continue.`
+      ? targets.length === 1 ? 'Required structure reviewed — ready to continue.' : `All ${targets.length} required structures reviewed — ready to continue.`
       : `${found} of ${targets.length} required structures reviewed`;
   }
   elements.primaryAction.disabled = disabled || quizSaving;

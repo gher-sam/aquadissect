@@ -47,7 +47,7 @@ function refreshLabels(list) {
   return rows.length;
 }
 
-function readQuestions(list) {
+export function readQuestions(list) {
   return Array.from(list.querySelectorAll('[data-question]'), (row, index) => {
     const options = Array.from(row.querySelectorAll('[data-choice-text]'), input => input.value.trim());
     const question = row.querySelector('[data-prompt]').value.trim();
@@ -59,53 +59,20 @@ function readQuestions(list) {
   });
 }
 
-export async function openKnowledgeCheckEditor(button) {
-  const id = button.dataset.editKnowledgeCheck;
-  const slug = encodeURIComponent(button.dataset.speciesSlug);
-  const { package: source } = await request(`/api/species/${slug}/packages/${id}/manifest`);
-  if (signOutPending() || !button.isConnected) return;
-  if (!source.contentData.lesson.steps.some(step => step.kind === 'quiz')) {
-    throw new Error('This lesson version has no knowledge-check step.');
-  }
-  const dialog = document.createElement('dialog');
-  dialog.className = 'enhancement-dialog';
-  dialog.setAttribute('aria-labelledby', 'knowledge-check-title');
-  dialog.innerHTML = `<button type="button" class="portal-secondary" data-close>Close</button><h2 id="knowledge-check-title">Edit knowledge check</h2>
-    <p>${e(source.species.commonName)} · v${e(source.packageVersion)}. Edit the formative questions at the end of this lesson. Students receive the new version after independent review, publication and section assignment.</p>
-    <form><div data-questions></div><button type="button" class="portal-secondary" data-add-question>Add question</button>
-    <button type="button" class="portal-secondary" data-preview>Preview questions</button><section data-preview-area hidden></section>
-    <label>New version<input data-version required maxlength="40" placeholder="For example, 1.4.1"></label>
-    <button class="portal-primary" type="submit">Save new draft version</button></form>
-    <p data-status role="status"></p><a data-draft-link hidden>Open saved draft</a>`;
-  const form = dialog.querySelector('form');
-  const list = dialog.querySelector('[data-questions]');
-  const preview = dialog.querySelector('[data-preview-area]');
-  const status = dialog.querySelector('[data-status]');
-  const closeButton = dialog.querySelector('[data-close]');
+export function bindQuestions(form, list, preview, status, questions = []) {
   const newItem = () => ({ id: `q-${createUuid()}`, question: '', options: ['', ''], answer: '' });
-  list.innerHTML = editableQuestions(source.contentData.quiz.questions, newItem).map(questionRow).join('');
+  list.innerHTML = editableQuestions(questions, newItem).map(questionRow).join('');
   const update = () => {
     form.querySelector('[data-add-question]').disabled = refreshLabels(list) >= 100;
     preview.hidden = true;
   };
   update();
   form.addEventListener('input', () => { preview.hidden = true; status.textContent = ''; });
-  const close = () => dialog.close();
-  const lock = event => { if (event.key === pendingSignOutKey && event.newValue) close(); };
-  window.addEventListener('storage', lock);
-  window.addEventListener('aquadissect-authorization-lost', close);
-  dialog.addEventListener('close', () => {
-    window.removeEventListener('storage', lock);
-    window.removeEventListener('aquadissect-authorization-lost', close);
-    dialog.remove();
-    button.focus();
-  }, { once: true });
-  closeButton.onclick = close;
-  dialog.addEventListener('cancel', event => { if (form.inert) event.preventDefault(); });
   form.addEventListener('click', event => {
     const action = event.target.closest('button[type="button"]');
     if (!action || action.disabled) return;
     const row = action.closest('[data-question]');
+    if (!action.matches('[data-preview], [data-add-question], [data-remove-question], [data-add-choice], [data-remove-choice]')) return;
     if (action.hasAttribute('data-preview')) {
       try {
         const items = readQuestions(list);
@@ -132,6 +99,44 @@ export async function openKnowledgeCheckEditor(button) {
     }
     update();
   });
+}
+
+export async function openKnowledgeCheckEditor(button) {
+  const id = button.dataset.editKnowledgeCheck;
+  const slug = encodeURIComponent(button.dataset.speciesSlug);
+  const { package: source } = await request(`/api/species/${slug}/packages/${id}/manifest`);
+  if (signOutPending() || !button.isConnected) return;
+  if (!source.contentData.lesson.steps.some(step => step.kind === 'quiz')) {
+    throw new Error('This lesson version has no knowledge-check step.');
+  }
+  const dialog = document.createElement('dialog');
+  dialog.className = 'enhancement-dialog';
+  dialog.setAttribute('aria-labelledby', 'knowledge-check-title');
+  dialog.innerHTML = `<button type="button" class="portal-secondary" data-close>Close</button><h2 id="knowledge-check-title">Edit knowledge check</h2>
+    <p>${e(source.species.commonName)} · v${e(source.packageVersion)}. Edit the formative questions at the end of this lesson. Students receive the new version after independent review, publication and section assignment.</p>
+    <form><div data-questions></div><button type="button" class="portal-secondary" data-add-question>Add question</button>
+    <button type="button" class="portal-secondary" data-preview>Preview questions</button><section data-preview-area hidden></section>
+    <label>New version<input data-version required maxlength="40" placeholder="For example, 1.4.1"></label>
+    <button class="portal-primary" type="submit">Save new draft version</button></form>
+    <p data-status role="status"></p><a data-draft-link hidden>Open saved draft</a>`;
+  const form = dialog.querySelector('form');
+  const list = dialog.querySelector('[data-questions]');
+  const preview = dialog.querySelector('[data-preview-area]');
+  const status = dialog.querySelector('[data-status]');
+  const closeButton = dialog.querySelector('[data-close]');
+  bindQuestions(form, list, preview, status, source.contentData.quiz.questions);
+  const close = () => dialog.close();
+  const lock = event => { if (event.key === pendingSignOutKey && event.newValue) close(); };
+  window.addEventListener('storage', lock);
+  window.addEventListener('aquadissect-authorization-lost', close);
+  dialog.addEventListener('close', () => {
+    window.removeEventListener('storage', lock);
+    window.removeEventListener('aquadissect-authorization-lost', close);
+    dialog.remove();
+    button.focus();
+  }, { once: true });
+  closeButton.onclick = close;
+  dialog.addEventListener('cancel', event => { if (form.inert) event.preventDefault(); });
   form.onsubmit = async event => {
     event.preventDefault();
     const submit = form.querySelector('[type="submit"]');

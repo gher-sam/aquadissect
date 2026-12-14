@@ -25,8 +25,9 @@ class SpeciesPackageImporter
 
     private int $expandedBytes = 0;
 
-    public function import(UploadedFile $upload, User $actor, ?SpeciesPackage $quizRevisionSource = null): SpeciesPackage
+    public function import(UploadedFile $upload, User $actor, ?SpeciesPackage $quizRevisionSource = null, bool $initialOnly = false): SpeciesPackage
     {
+        abort_unless($actor->isActive() && ($actor->isAdministrator() || (!$initialOnly && $actor->role === User::ROLE_INSTRUCTOR)), 403);
         $this->entries = [];
         $this->seenEntries = [];
         $this->expandedBytes = 0;
@@ -45,6 +46,11 @@ class SpeciesPackageImporter
         try {
             $manifest = $this->extractAndValidate($archivePath, $extractRoot, $quizRevisionSource);
             $slug = $manifest['species']['slug'];
+            // Every entry point, including archive uploads and revisions, shares this boundary.
+            $existing = $this->checkSpecies($manifest['species'], $actor, $initialOnly);
+            if (!$existing && ($manifest['catalogVisibility'] ?? null) !== 'listed') {
+                $this->fail('manifest', 'For a new species, set catalogVisibility to listed and supply image-bound anatomy outlines.');
+            }
             $version = $manifest['packageVersion'];
             $targetRoot = storage_path("app/private/species-packages/{$slug}/{$version}");
 
@@ -58,18 +64,19 @@ class SpeciesPackageImporter
             }
 
             try {
-                return DB::transaction(function () use ($manifest, $actor, $targetRoot): SpeciesPackage {
+                return DB::transaction(function () use ($manifest, $actor, $targetRoot, $initialOnly): SpeciesPackage {
                     $speciesData = $manifest['species'];
-                    $species = Species::query()->firstOrCreate(
-                        ['slug' => $speciesData['slug']],
-                        [
+                    $species = $this->checkSpecies($speciesData, $actor, $initialOnly, true);
+                    if (!$species) {
+                        $species = Species::query()->create([
+                            'slug' => $speciesData['slug'],
                             'common_name' => $speciesData['commonName'],
                             'scientific_name' => $speciesData['scientificName'],
                             'taxonomic_group' => $speciesData['taxonomicGroup'],
                             'activity_mode' => $manifest['activityMode'],
                             'description' => $speciesData['description'] ?? null,
-                        ],
-                    );
+                        ]);
+                    }
 
                     if ($species->common_name !== $speciesData['commonName'] || $species->scientific_name !== $speciesData['scientificName']) {
                         $this->fail('species', 'The species identity conflicts with the existing catalog record.');
@@ -110,7 +117,7 @@ class SpeciesPackageImporter
                     $package->events()->create([
                         'user_id' => $actor->id,
                         'event' => 'draft_imported',
-                        'metadata' => ['checksum' => $package->checksum, 'sourceName' => 'uploaded-aqpack'],
+                        'metadata' => ['checksum' => $package->checksum, 'sourceName' => $initialOnly ? 'species-editor' : 'uploaded-aqpack'],
                     ]);
 
                     return $package->fresh(['species', 'assets']);
@@ -122,6 +129,23 @@ class SpeciesPackageImporter
         } finally {
             File::deleteDirectory($quarantineRoot);
         }
+    }
+
+    private function checkSpecies(array $identity, User $actor, bool $initialOnly, bool $lock = false): ?Species
+    {
+        $query = Species::where('slug', $identity['slug']);
+        $species = ($lock ? $query->lockForUpdate() : $query)->first();
+        if (!$actor->isAdministrator()) {
+            abort_unless($species && $species->packages()->where(function ($versions) use ($actor) {
+                $versions->whereIn('status', [SpeciesPackage::STATUS_REVIEW, SpeciesPackage::STATUS_PUBLISHED])
+                    ->orWhere('imported_by', $actor->id);
+            })->exists(), 403, 'Only administrators may create a species and its initial lesson. Choose an existing lesson to revise.');
+        }
+        if (($initialOnly && $species) || (!$species && Species::whereRaw('LOWER(scientific_name) = ?', [mb_strtolower(trim($identity['scientificName']))])->exists())) {
+            $this->fail('scientificName', 'This species already exists. Open its existing lesson to create a revision.');
+        }
+
+        return $species;
     }
 
     /** @return array<string, mixed> */
@@ -267,9 +291,17 @@ class SpeciesPackageImporter
                 $this->fail('manifest', "The species identity is missing {$field}.");
             }
         }
-        if (! preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $manifest['species']['slug'])) {
+        if (! preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $manifest['species']['slug'])) {
             $this->fail('manifest', 'The species slug must use lowercase letters, numbers, and hyphens.');
         }
+        Validator::make($manifest, [
+            'species.slug' => 'max:255',
+            'species.commonName' => 'max:255',
+            'species.scientificName' => 'max:255',
+            'species.taxonomicGroup' => 'max:80',
+            'species.description' => 'nullable|string|max:10000',
+            'packageVersion' => 'string|max:40',
+        ])->validate();
         if (! in_array($manifest['activityMode'], config('species-packages.activity_modes'), true)) {
             $this->fail('manifest', 'The activity mode is not supported.');
         }

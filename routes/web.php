@@ -199,6 +199,8 @@ Route::prefix('api')->group(function (): void {
         });
 
         Route::middleware('role:admin')->prefix('admin')->group(function (): void {
+            Route::post('/species', \App\Http\Controllers\CreateSpeciesController::class);
+            Route::post('/species-packages', [InstructorSpeciesPackageController::class, 'store']);
             Route::get('/records', [AdminRecordController::class, 'index']);
             Route::post('/records/preview', [AdminRecordController::class, 'preview'])->middleware('throttle:30,1,record-preview');
             Route::post('/records/execute', [AdminRecordController::class, 'execute'])->middleware('throttle:10,1,record-execute');
