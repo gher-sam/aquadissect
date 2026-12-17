@@ -21,7 +21,7 @@ async function revision(button) {
   if(signOutPending())return;
   const p=m.speciesProfile||{};
   const d=dialog('Create a revised fish lesson',`<p>Save a new draft version. After independent faculty review and administrator publication, assign that version to the class. Students can then select an outlined part or use Measure in the 2.5D lesson.</p><form data-revision>
-    <label>New version<input name="version" required placeholder="For example: 1.2.0"></label>
+    <p class="lesson-version-note">AquaDissect assigns the next available version number when you save.</p>
     <p>${e(m.species.commonName)} · <em>${e(m.species.scientificName)}</em> · Source version ${e(m.packageVersion)}</p>
     ${Object.entries(fishProfileFields).map(([key,label])=>`<label>${label}<textarea name="${key}" maxlength="5000">${e(p[key]||'')}</textarea></label>`).join('')}
     <h3>Local names</h3><div data-names>${(p.localNames||[]).map(nameRow).join('')}</div><button type="button" data-add-name>Add local name</button>
@@ -68,7 +68,7 @@ async function revision(button) {
     try{
       const profile=Object.fromEntries(Object.keys(fishProfileFields).map(k=>[k,form.elements[k].value.trim()]));
       profile.localNames=[...form.querySelectorAll('[data-local-name]')].map(row=>Object.fromEntries([...row.querySelectorAll('[data-name-field]')].map(f=>[f.dataset.nameField,f.value.trim()])));
-      const body=new FormData();body.set('version',form.elements.version.value);body.set('profile',JSON.stringify(profile));
+      const body=new FormData();body.set('profile',JSON.stringify(profile));
       body.set('catalogVisibility',form.elements.catalogListed.checked?'listed':'scope_default');
       const calibrations={};
       for(const row of form.querySelectorAll('[data-calibration]')){

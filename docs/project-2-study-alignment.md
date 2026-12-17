@@ -925,3 +925,9 @@ Use the existing private Fish 2 demonstration draft to illustrate the distinctio
 ## December 8, 2026 — Safety & Tools assignment and lesson access
 
 Administrators and assigned instructors can assign an already published Safety & Tools version as required to an active MB 304L section. Student species lessons stay locked when no version is published for assignment, when the section has no required assignment, or while the learner has yet to complete the assigned safety steps and submit the tool-selection activity. Explain the applicable reason to the learner and identify who can take the next step. An active documented exception for an assigned prerequisite continues to permit access. Started versions and historical results are retained.
+
+## December 17, 2026 — Lesson revisions and mobile access
+
+The guided lesson, fish details and formative knowledge check editors should assign the next available patch number when staff save a new version. Use a shared sequence per species and preserve retired numbers, earlier attempts, approved content and existing assignments. Keep the separate teaching module version sequence and the existing review, publication and section assignment controls. Formal assessment instruments remain separate.
+
+On narrow screens, module titles, versions, actions and navigation should fit the available width. Preserve keyboard and touch access and the ordering rules for required activities. Treat the December interface checks as engineering evidence only. The November evaluation predates these changes. Decisions about quality acceptance and the accuracy of illustrations, labels and instructions still require qualified review of the identified version.

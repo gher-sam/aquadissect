@@ -27,6 +27,7 @@ use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\ReefHelpController;
 use App\Http\Controllers\SourceHandoverController;
 use App\Http\Controllers\StaffSupportController;
+use App\Http\Middleware\AssignLessonVersion;
 use App\Http\Middleware\PrivateHelpResponse;
 use App\Http\Controllers\SpeciesAssignmentController;
 use App\Http\Controllers\SpeciesController;
@@ -154,8 +155,8 @@ Route::prefix('api')->group(function (): void {
         Route::get('/paired-assessments/{study}/definition', [PairedAssessmentController::class, 'definition'])->middleware('role:instructor,program_head,admin');
         Route::post('/paired-assessments', [PairedAssessmentController::class, 'store'])->middleware('role:instructor,admin');
         Route::post('/paired-assessments/{study}/actions/{action}', [PairedAssessmentController::class, 'action'])->middleware('role:instructor,program_head,admin');
-        Route::post('/staff/species-packages/{package}/revision', [FishRevisionController::class, 'store'])->middleware('role:instructor,admin');
-        Route::post('/staff/species-packages/{package}/knowledge-check-revisions', [KnowledgeCheckRevisionController::class, 'store'])->middleware('role:instructor,admin');
+        Route::post('/staff/species-packages/{package}/revision', [FishRevisionController::class, 'store'])->middleware(['role:instructor,admin', AssignLessonVersion::class]);
+        Route::post('/staff/species-packages/{package}/knowledge-check-revisions', [KnowledgeCheckRevisionController::class, 'store'])->middleware(['role:instructor,admin', AssignLessonVersion::class]);
         Route::get('/species', [SpeciesController::class, 'index']);
         Route::get('/species/{species:slug}/packages/{package}/manifest', [SpeciesController::class, 'manifest']);
         Route::get('/species-packages/{package}/card-preview', [SpeciesController::class, 'cardPreview']);
@@ -178,7 +179,7 @@ Route::prefix('api')->group(function (): void {
                 Route::patch('/{draft}', [GuidedClipController::class, 'update'])->middleware('throttle:60,1');
                 Route::post('/{draft}/assets', [GuidedClipController::class, 'upload'])->middleware('throttle:10,1');
                 Route::get('/{draft}/assets/{asset}', [GuidedClipController::class, 'asset']);
-                Route::post('/{draft}/commit', [GuidedClipController::class, 'commit'])->middleware('throttle:10,1');
+                Route::post('/{draft}/commit', [GuidedClipController::class, 'commit'])->middleware(['throttle:10,1', AssignLessonVersion::class]);
                 Route::delete('/{draft}', [GuidedClipController::class, 'destroy']);
             });
             Route::post('/students/{user}/reset-password', [StudentCredentialController::class, 'reset']);

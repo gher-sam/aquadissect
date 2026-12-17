@@ -116,7 +116,7 @@ export async function openKnowledgeCheckEditor(button) {
     <p>${e(source.species.commonName)} · v${e(source.packageVersion)}. Edit the formative questions at the end of this lesson. Students receive the new version after independent review, publication and section assignment.</p>
     <form><div data-questions></div><button type="button" class="portal-secondary" data-add-question>Add question</button>
     <button type="button" class="portal-secondary" data-preview>Preview questions</button><section data-preview-area hidden></section>
-    <label>New version<input data-version required maxlength="40" placeholder="For example, 1.4.1"></label>
+    <p class="lesson-version-note">AquaDissect assigns the next available version number when you save.</p>
     <button class="portal-primary" type="submit">Save new draft version</button></form>
     <p data-status role="status"></p><a data-draft-link hidden>Open saved draft</a>`;
   const form = dialog.querySelector('form');
@@ -146,7 +146,7 @@ export async function openKnowledgeCheckEditor(button) {
     closeButton.disabled = true;
     try {
       const { package: draft } = await request(`/api/staff/species-packages/${id}/knowledge-check-revisions`, {
-        method: 'POST', body: { version: form.querySelector('[data-version]').value.trim(), questions: readQuestions(list) },
+        method: 'POST', body: { questions: readQuestions(list) },
       });
       if (!dialog.open || signOutPending()) return;
       form.hidden = true;

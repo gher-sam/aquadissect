@@ -22,6 +22,21 @@
 .guided-clip-editor video,.guided-clip-preview video { display:block; width:100%; max-width:640px; max-height:360px; background:#12324a; border-radius:10px; margin:12px 0; }
 .clip-version-save { border-top:1px solid #ccdde8; margin-top:24px; padding-top:16px; }
 .clip-version-save form { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin-bottom:16px; }
+.clip-version-save form p { flex:1 1 16rem; margin:0; align-self:center; }
+.guided-clip-editor > header [data-close] { flex:none; white-space:nowrap; }
+.guided-clip-editor > [data-message]:empty { display:none; }
+.clip-version-save button[type=submit] { background:#155eef; border-color:#155eef; color:white; }
+.clip-version-save button[type=submit]:hover:not(:disabled) { background:#123e9e; color:white; }
+.guided-clip-editor :is(button,summary):focus-visible { outline:3px solid #155eef; outline-offset:2px; }
+@media(max-width:600px) {
+    .guided-clip-editor { overflow-wrap:anywhere; }
+    .guided-clip-editor :is(.clip-step-fields, .clip-step-list, details, form, label, input, textarea) { min-width:0; max-width:100%; }
+    .guided-clip-editor .clip-step-fields { grid-template-columns:minmax(0,1fr); }
+    .guided-clip-editor button { white-space:normal; line-height:1.35; touch-action:manipulation; }
+    .guided-clip-editor .clip-editor-actions { gap:10px; }
+    .guided-clip-editor .clip-editor-actions button { flex:1 1 8rem; }
+    .guided-clip-editor .clip-version-save button { width:100%; margin:0; }
+}
 .guided-reading-dialog { width:min(680px,calc(100vw - 24px)); }
 .guided-reading-dialog > header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .guided-reading-dialog > header h2 { align-self:center; margin:0; }

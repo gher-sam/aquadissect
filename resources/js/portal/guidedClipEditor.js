@@ -77,7 +77,7 @@ export async function openGuidedClipEditor(packageId) {
       ${aiDraftingAvailable ? '' : '<p>AI drafting is unavailable. You can write and edit lesson steps here.</p>'}
       <p>Save the working draft before leaving. Uploads and step edits remain private for 24 hours. Clips accept MP4/WebM up to 80 MiB and 10 seconds. Playback copies are silent and sized for browser viewing.</p>
       <ol class="clip-step-list">${state.steps.map((s,i) => stepMarkup(s, i, open.has(s.id))).join('')}</ol>
-      <section class="clip-version-save"><h3>Save as a new lesson version</h3><form data-commit><label>New version<input name="version" placeholder="For example: 1.3.1" maxlength="40" required></label><button type="submit">Save new draft version</button></form><button type="button" data-cancel-draft>Cancel and remove this working draft</button></section>`;
+      <section class="clip-version-save"><h3>Save as a new lesson version</h3><form data-commit><p>AquaDissect assigns the next available version number when you save.</p><button type="submit">Save new draft version</button></form><button type="button" data-cancel-draft>Cancel and remove this working draft</button></section>`;
   }
   function stepMarkup(s, i, open = false) {
     const type = s.readingOnly ? 'AI-assisted reading step' : s.clipOnly ? 'Clip step' : 'Required activity';
@@ -169,7 +169,7 @@ export async function openGuidedClipEditor(packageId) {
       const file=body.get('asset');if(file.size>80*1048576){status('Choose a file no larger than 80 MiB.');return;}
       void run(async()=>{body.set('revision',state.revision);body.set('stepId',stepId);state=await request(`${endpoint}/assets`,{method:'POST',body});});
     }
-    if (form.hasAttribute('data-commit')) void run(async()=>{const result=await request(`${endpoint}/commit`,{method:'POST',body:{revision:state.revision,version:body.get('version')}});saved=true;savedVersion=result.package.version;state.committedPackageId=result.package.id;});
+    if (form.hasAttribute('data-commit')) void run(async()=>{const result=await request(`${endpoint}/commit`,{method:'POST',body:{revision:state.revision}});saved=true;savedVersion=result.package.version;state.committedPackageId=result.package.id;});
   });
   d.addEventListener('cancel', event => {event.preventDefault();if(!busy)void run(async()=>d.close());});
   render();d.showModal();

@@ -143,6 +143,53 @@ class GuidedClipEditorTest extends TestCase
         $this->patchJson($this->url('/'.$d['draftId']), ['revision' => 99, 'steps' => $this->fields($d)])->assertConflict();
     }
 
+    public function test_editors_share_automatic_versions_and_preserve_reserved_numbers_and_approval_gates(): void
+    {
+        $source = $this->package;
+        $url = '/api/staff/species-packages/'.$source->id;
+        $draft = $this->start();
+        $manifest = $source->manifest;
+        $reserved = storage_path('app/private/species-packages/rabbitfish/1.10.9');
+        File::ensureDirectoryExists($reserved);
+        File::ensureDirectoryExists(storage_path('app/private/species-packages/rabbitfish/1.9.99'));
+        $commit = $this->url('/'.$draft['draftId'].'/commit');
+        $body = ['revision' => $draft['revision']];
+        $saved = $this->postJson($commit, $body)->assertOk()
+            ->assertJsonPath('package.version', '1.10.10')->assertJsonPath('package.status', 'draft');
+        $this->postJson($commit, $body)->assertOk()->assertJsonPath('package.id', $saved->json('package.id'));
+
+        $profile = ['profile' => json_encode(['description' => 'Synthetic revision'])];
+        $this->postJson($url.'/revision', $profile)->assertCreated()
+            ->assertJsonPath('package.version', '1.10.11')->assertJsonPath('package.status', 'draft');
+        $questions = [['id' => 'sample', 'question' => 'Example?', 'options' => ['A', 'B'], 'answer' => 'A']];
+        $this->postJson($url.'/knowledge-check-revisions', ['questions' => $questions])->assertCreated()
+            ->assertJsonPath('package.version', '1.10.12')->assertJsonPath('package.status', 'draft');
+        $this->assertDirectoryExists($reserved);
+        $this->assertSame($manifest, $source->fresh()->manifest);
+        foreach (['1.10.10', '1.10.11', '1.10.12'] as $version) {
+            $package = SpeciesPackage::where('species_id', $source->species_id)->where('version', $version)->firstOrFail();
+            $this->assertSame($version, $package->manifest['packageVersion']);
+            $this->assertSame($source->id, $package->manifest['revisionOf']['packageId']);
+            $this->assertFalse($package->is_current);
+            $this->assertNull($package->published_at);
+        }
+    }
+
+    public function test_automatic_draft_numbers_reject_simultaneous_saves_and_unauthorized_writers(): void
+    {
+        $url = '/api/staff/species-packages/'.$this->package->id.'/revision';
+        $this->actingAs(User::where('role', 'student')->firstOrFail())->postJson($url, [])->assertForbidden();
+        $lock = \Illuminate\Support\Facades\Cache::lock('lesson-revision:'.$this->package->species_id, 30);
+        $this->assertTrue($lock->get());
+        try {
+            $this->actingAs($this->staff)->postJson($url, [])->assertConflict();
+        } finally {
+            $lock->release();
+        }
+        $this->postJson($url, ['version' => 'bad'])->assertUnprocessable()->assertJsonValidationErrors('version');
+        $this->postJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('profile');
+    }
+
     public function test_a_reviewed_ai_reading_saves_without_media_and_remains_editable_in_the_next_version(): void
     {
         config(['services.lesson_ai.key' => 'synthetic-key', 'services.lesson_ai.model' => 'synthetic-model']);

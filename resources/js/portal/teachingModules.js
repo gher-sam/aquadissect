@@ -106,8 +106,8 @@ export function mountTeachingModules(host, role) {
       <p class="tm-note">Review the extracted content before saving. The accepted original stays private to its author and administrators.</p><button class="portal-primary" type="submit">Preview import</button></form>`
                 : '') +
             (inventory.modules.length
-                ? `<div class="tm-table-scroll"><table class="tm-library"><thead><tr><th>Module</th><th>Version</th><th>Status</th><th></th></tr></thead><tbody>
-      ${inventory.modules.map((m) => `<tr><th scope="row">${e(m.title)}</th><td>${e(m.version)}</td><td>${e(names[m.status] || m.status)}</td><td><button type="button" class="portal-secondary" data-open="${Number(m.id)}">Open<span class="sr-only"> ${e(m.title)} version ${e(m.version)}</span></button></td></tr>`).join('')}</tbody></table></div>`
+                ? `<div class="tm-table-scroll"><table class="tm-library"><thead><tr><th scope="col">Module</th><th scope="col">Version</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>
+      ${inventory.modules.map((m) => `<tr><th scope="row">${e(m.title)}</th><td><span class="tm-mobile-label" aria-hidden="true">Version </span>${e(m.version)}</td><td><span class="tm-mobile-label" aria-hidden="true">Status </span>${e(names[m.status] || m.status)}</td><td><button type="button" class="portal-secondary" data-open="${Number(m.id)}">Open<span class="sr-only"> ${e(m.title)} version ${e(m.version)}</span></button></td></tr>`).join('')}</tbody></table></div>`
                 : `<p class="tm-empty">${role === 'student' ? 'Your assigned modules will appear here.' : canWrite ? 'Write a module or upload an existing file to start a draft.' : 'Modules submitted for review will appear here.'}</p>`);
         note(message);
         host.onclick = (ev) => {

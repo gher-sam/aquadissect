@@ -3204,4 +3204,15 @@ form[aria-busy='true'] button[type='submit'] {
   .safety-experience .module-activity label { align-items: flex-start; }
   .safety-experience .module-activity input[type="radio"] { flex: 0 0 auto; margin-top: 5px; }
   .safety-experience .module-activity button[type="submit"] { width: 100%; white-space: normal; }
+  .safety-experience .module-step-actions { gap: 10px; margin-block: 16px; }
+  .safety-experience .module-step-actions button { line-height: 1.35; min-height: 46px; touch-action: manipulation; }
+  .safety-experience .module-viewer-controls { gap: 10px; padding-block: 8px; }
+  .safety-experience .module-viewer-controls button { min-height: 44px; }
+  .safety-experience figure { margin-inline: 0; min-width: 0; }
+  .safety-experience button:focus-visible { outline: 3px solid #155eef; outline-offset: 2px; }
+}
+@media (max-width: 380px) {
+  .safety-experience { padding: 12px; }
+  .safety-experience .module-step-actions { flex-direction: column; }
+  .safety-experience .module-step-actions button { width: 100%; flex: auto; }
 }

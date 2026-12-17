@@ -286,14 +286,84 @@
 .tm-preview-dialog > .portal-secondary {
     margin-bottom: 0.75rem;
 }
+.tm-mobile-label {
+    display: none;
+}
+:is(.tm-actions, .tm-editor, .tm-library, .tm-block, .tm-downloads, .tm-preview-dialog) button:focus-visible {
+    outline: 3px solid #155eef;
+    outline-offset: 2px;
+}
 @media (max-width: 640px) {
     .tm-bar,
     .tm-editor-header {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
     }
-    .tm-library th,
-    .tm-library td {
-        padding: 0.55rem 0.4rem;
+    .tm-library, .tm-library tbody {
+        display: block;
+        background: transparent;
+    }
+    .tm-library thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tm-library tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.45rem 0.75rem;
+        background: white;
+        border: 1px solid #c5d9e3;
+        border-radius: 0.75rem;
+        margin-bottom: 0.75rem;
+        padding: 0.9rem;
+    }
+    .tm-library tbody :is(th, td) {
+        padding: 0;
+        border: 0;
+        overflow-wrap: anywhere;
+    }
+    .tm-library tbody th {
+        grid-column: 1 / -1;
+        color: #16364a;
+    }
+    .tm-library td:last-child {
+        grid-column: 2;
+        grid-row: 2 / 4;
+        align-self: center;
+    }
+    .tm-mobile-label {
+        display: inline;
+        color: #476072;
+    }
+    :is(.tm-bar, .tm-library, .tm-editor, .tm-actions, .tm-block, .tm-downloads, .tm-paper, .tm-preview-dialog) button {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0.65rem 0.85rem;
+        line-height: 1.3;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        touch-action: manipulation;
+    }
+    .tm-actions {
+        gap: 0.625rem;
+    }
+    .tm-actions > button {
+        flex: 1 1 8rem;
+        justify-content: center;
+    }
+    .tm-paper, .tm-downloads, .tm-block, .tm-editor, .tm-editor label, .tm-editor legend, .tm-actions, .tm-bar > * {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .tm-thumb, .tm-editor input, .tm-block input, .tm-downloads select {
+        max-width: 100%;
+    }
+    .tm-editor .tm-section, .tm-editor .tm-choice {
+        margin: 0.9rem 0;
+        padding: 0.75rem;
     }
     .tm-editor fieldset {
         padding: 0.55rem;
