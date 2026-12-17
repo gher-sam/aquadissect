@@ -97,6 +97,14 @@ class InitialSpeciesTest extends TestCase
         $path = storage_path('app/private/'.$package->archive_path);
         try {
             $this->assertSame($admin->id, $package->imported_by);
+            $history = '/api/species?table=content&species='.$package->species->slug;
+            $this->getJson($history)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('rows.0.id', $id);
+            $this->getJson('/api/species?table=content&species[]=bad')->assertUnprocessable();
+            $head = User::factory()->create(['role' => 'program_head', 'status' => 'active']);
+            $this->actingAs($head)->getJson($history)->assertOk()->assertJsonPath('total', 0);
+            $this->actingAs($teacher)->getJson($history)->assertOk()->assertJsonPath('total', 0);
+            $this->actingAs($student)->getJson($history)->assertForbidden();
+            $this->actingAs($admin);
             $this->assertSame(0, SpeciesAssignment::where('species_package_id', $id)->count());
             $this->assertSame(0, $package->reviews()->count());
             $manifest = app(SpeciesPackageContent::class)->manifest($package);
@@ -113,6 +121,8 @@ class InitialSpeciesTest extends TestCase
             $this->actingAs($teacher)->getJson($url)->assertForbidden();
             $this->actingAs($student)->getJson($url)->assertForbidden();
             $this->actingAs($admin)->postJson("/api/admin/species-packages/$id/submit")->assertOk();
+            $this->actingAs($head)->getJson($history)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('rows.0.id', $id);
+            $this->actingAs($admin);
             $review = ['decision' => 'approved', 'notes' => 'Synthetic QA test only.', 'evidenceReference' => 'QA fixture only', 'curriculumAlignmentConfirmed' => true, 'safetyReviewConfirmed' => true];
             $this->postJson("/api/staff/species-packages/$id/review", $review)->assertUnprocessable();
             $this->actingAs($teacher)->postJson("/api/staff/species-packages/$id/review", $review)->assertOk();

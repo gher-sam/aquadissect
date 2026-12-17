@@ -383,6 +383,8 @@ h2 {
   line-height: 1.65;
 }
 
+.task-card[hidden] { display: none; }
+
 .task-card {
   display: grid;
   grid-template-columns: 42px 1fr;

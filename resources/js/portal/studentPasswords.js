@@ -1,6 +1,6 @@
 import { request } from './api.js';
 import '../../css/student-passwords.css';
-import { escapeHtml as e } from './format.js';
+import { escapeHtml as e, roleLabel } from './format.js';
 
 export function setupStudentPasswordActions(root, confirmAction, showMessage) {
   root.addEventListener('click', async event => {
@@ -41,7 +41,7 @@ export function setupStudentPasswordActions(root, confirmAction, showMessage) {
         const result = await request(`${endpoint}/password-history${classId ? `?classId=${classId}` : ''}`);
         const actions = { student_initial_password_set: 'Initial password prepared', student_password_reset: 'Password reset', student_password_changed: 'New password saved' };
         const reasons = { forgot_password: 'Student forgot password', student_request: 'Student requested a reset', first_sign_in_support: 'First sign-in support' };
-        output.innerHTML = `<h4>Password history</h4><p>Most recent 50 events. Passwords are never shown.</p>${result.events.length ? `<ul>${result.events.map(item => `<li>${e(actions[item.action] || item.action)} · ${e(item.actorRole.replaceAll('_', ' '))} #${e(item.actorId)} · ${e(new Date(item.at).toLocaleString())}${item.reason ? ` · ${e(reasons[item.reason] || item.reason)}` : ''}</li>`).join('')}</ul>` : '<p>No password events recorded.</p>'}`;
+        output.innerHTML = `<h4>Password history</h4><p>Most recent 50 events. Passwords are never shown.</p>${result.events.length ? `<ul>${result.events.map(item => `<li>${e(actions[item.action] || item.action)} · ${e(roleLabel(item.actorRole))} #${e(item.actorId)} · ${e(new Date(item.at).toLocaleString())}${item.reason ? ` · ${e(reasons[item.reason] || item.reason)}` : ''}</li>`).join('')}</ul>` : '<p>No password events recorded.</p>'}`;
         output.hidden = false;
       }
     } catch (error) { showMessage(error.message, { tone: 'error', persistent: true }); }

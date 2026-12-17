@@ -95,6 +95,9 @@
  .is-authenticated.is-desktop-collapsed .portal-session { padding:14px 0; }
  .is-authenticated.is-desktop-collapsed .portal-user-card { justify-content:center; }
 }
+@media(min-width:781px) {
+ #dashboardKicker { display:none; }
+}
 @media(max-width:780px) {
  #aquaPortal.is-authenticated { grid-template-columns:minmax(0,1fr); }
  .is-authenticated .portal-header { width:260px; }

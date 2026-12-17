@@ -5,6 +5,10 @@
   background: var(--color-background);
 }
 
+.species-library-grid { align-items: start; }
+.species-card-topline { flex-wrap: wrap; }
+.species-card-topline small { margin-left: auto; }
+
 .species-library-grid,
 .class-grid,
 .assignment-grid {
@@ -353,29 +357,6 @@
 }
 
 .download-summary strong { color: var(--color-primary); font-family: 'Figtree', system-ui, sans-serif; font-size: 30px; }
-
-.manager-storage-summary {
-  display: flex;
-  align-items: baseline;
-  gap: 10px 14px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-  padding: 18px 22px;
-  border: 1px solid #eaf4ff;
-  border-radius: 18px;
-  background: #f5f9ff;
-}
-
-.manager-storage-summary strong {
-  color: var(--color-primary);
-  font-family: 'Figtree', system-ui, sans-serif;
-  font-size: 26px;
-}
-
-.manager-storage-summary small {
-  flex-basis: 100%;
-  color: var(--color-muted-text);
-}
 
 @media (max-width: 520px) {
   .species-card-image { min-height: 170px; }

@@ -1,7 +1,7 @@
 import { fishCarousel } from './fishAngles.js';
 import { studentEmailAction } from './rosterEmail.js';
 import { studentPasswordActions } from './studentPasswordView.js';
-import { escapeHtml, titleCase } from './format.js';
+import { escapeHtml, roleLabel, titleCase } from './format.js';
 import { rosterTable, setupRosterTables } from './rosterTables.js';
 import { staffLessonVersions } from './speciesFocus.js';
 
@@ -49,12 +49,19 @@ function speciesReviewForm(item, currentUser) {
   </form>`;
 }
 
-function packageCard(item, { manager = false, offline = false, isAdmin = false, currentUser = null, versionCount = 0 } = {}) {
+function packageCard(item, { manager = false, offline = false, isAdmin = false, currentUser = null, versionCount = 0, managerUrl = '' } = {}) {
   const status = item.status === 'published' ? 'Published' : item.status === 'review' ? 'In review' : titleCase(item.status);
   const score = item.progress ? `${item.progress.score} / ${item.progress.total}` : 'Not started';
-  const canOpen = (item.status === 'published' || manager) && !item.locked && !item.offlineUnavailable;
+  const role = currentUser?.role;
+  const staff = ['instructor', 'program_head', 'admin'].includes(role);
+  const canPreview = !offline && staff && (role === 'admin' || item.status === 'review'
+    || (role === 'instructor' && currentUser.id != null && String(item.importedBy) === String(currentUser.id)));
+  const canOpen = (item.status === 'published' || canPreview) && !item.locked && !item.offlineUnavailable;
+  const history = managerUrl && versionCount > 1 && staff
+    ? `<a class="portal-secondary button-link" href="${escapeHtml(managerUrl)}?species=${encodeURIComponent(item.slug)}">Version history (${versionCount})</a>`
+    : '';
   const mainAction = canOpen
-    ? `<button class="portal-primary" type="button" data-open-package="${item.id}">${item.progress ? 'Review lesson' : item.status === 'published' ? 'Open lesson' : 'Preview draft'}</button>`
+    ? `<button class="portal-primary" type="button" data-open-package="${item.id}">${item.status === 'published' ? (item.progress ? 'Review lesson' : 'Open lesson') : item.status === 'draft' ? 'Preview draft' : 'Preview version'}</button>`
     : '';
   const managerActions = manager ? `
     <div class="package-actions">
@@ -68,28 +75,29 @@ function packageCard(item, { manager = false, offline = false, isAdmin = false, 
       ${isAdmin && item.status === 'archived' ? `<button class="portal-secondary" data-restore-package="${item.id}" type="button">Restore for fresh review</button>` : ''}
       ${currentUser?.role !== 'program_head' ? `<a class="portal-secondary button-link" href="${item.downloadUrl}">Export .aqpack</a>` : ''}
     </div>
-    ${item.latestReview ? `<div class="module-review-summary"><strong>${escapeHtml(titleCase(item.latestReview.decision.replace('_', ' ')))}</strong><span>${escapeHtml(item.latestReview.reviewerRole)}</span><p>${escapeHtml(item.latestReview.notes)}</p>${item.latestReview.evidenceReference ? `<small>Evidence: ${escapeHtml(item.latestReview.evidenceReference)}</small>` : ''}</div>` : ''}
-    ${item.status === 'review' && !item.approvalCurrent && String(item.importedBy) === String(currentUser?.id) ? '<div class="review-waiting-note"><strong>Waiting for an independent reviewer</strong><span>Another authorized faculty member or administrator must record the decision.</span></div>' : ''}
+    ${item.latestReview ? `<div class="module-review-summary"><strong>${escapeHtml(titleCase(item.latestReview.decision.replace('_', ' ')))}</strong><span>${escapeHtml(roleLabel(item.latestReview.reviewerRole, 'Independent reviewer'))}</span><p>${escapeHtml(item.latestReview.notes)}</p>${item.latestReview.evidenceReference ? `<small>Evidence: ${escapeHtml(item.latestReview.evidenceReference)}</small>` : ''}</div>` : ''}
+    ${item.status === 'review' && !item.approvalCurrent && String(item.importedBy) === String(currentUser?.id) ? '<div class="review-waiting-note"><strong>Waiting for an independent reviewer</strong><span>An independent reviewer must record the decision.</span></div>' : ''}
     ${speciesReviewForm(item, currentUser)}` : '';
   const offlineAction = offline ? `<button class="portal-secondary" type="button" data-offline-toggle="${item.id}" ${item.locked ? 'disabled' : ''}>${item.locked ? 'Prerequisite required' : ''}</button>` : '';
 
   return `
     <article class="species-card" data-package-card="${item.id}">
-      <div class="species-card-image">${!manager && !offline && item.cardPreviewVideoUrl ? fishCarousel(item) : item.naturalImageUrl ? `<img src="${item.naturalImageUrl}" alt="${escapeHtml(item.commonName)} natural specimen illustration">` : '<span aria-hidden="true">A</span>'}</div>
+      <div class="species-card-image">${!manager && !offline && item.cardPreviewVideoUrl ? fishCarousel(item) : item.naturalImageUrl ? `<img src="${item.naturalImageUrl}" alt="${escapeHtml(item.commonName)} specimen">` : '<span aria-hidden="true">A</span>'}</div>
       <div class="species-card-body">
-        <div class="species-card-topline"><span class="status-badge ${item.status === 'published' ? 'is-online' : ''}">${status}</span><small>v${escapeHtml(item.version)}</small></div>
-        ${item.slug === 'rabbitfish' ? '<span class="status-badge">Development focus · Rabbitfish</span>' : ''}
+        <div class="species-card-topline"><span class="status-badge ${item.status === 'published' ? 'is-online' : ''}">${status}</span>
+          ${item.slug === 'rabbitfish' ? '<span class="status-badge">Study focus</span>' : ''}
+          <small>v${escapeHtml(item.version)}</small>
+        </div>
         <h2>${escapeHtml(item.commonName)}</h2>
         <p class="scientific-name"><em>${escapeHtml(item.scientificName || '')}</em></p>
-        <p>${escapeHtml(item.description || '')}</p>
+        ${item.description && (manager || !item.draftNotice || item.status === 'published') ? `<p>${escapeHtml(item.description)}</p>` : ''}
         ${!item.locked && !item.offlineUnavailable ? '<button class="portal-secondary" type="button" data-fish-manifest="'+escapeHtml(item.manifestUrl)+(item.availableClassId?(item.manifestUrl.includes('?')?'&':'?')+'classId='+item.availableClassId:'')+'">Fish details</button>' : ''}
         ${item.offlineUnavailable ? '<p class="offline-preparation-note">Prepare this lesson while connected before opening it offline.</p>' : ''}
         <div class="lesson-meta"><span>${escapeHtml(item.duration || 'Guided activity')}</span>${item.hasVideo ? '<span class="is-featured">Swimming video</span>' : ''}<span>2.5D layers</span>${item.has3d ? '<span>Optional 3D</span>' : ''}</div>
         ${item.draftNotice && item.status !== 'published' ? `<div class="draft-notice">${escapeHtml(item.draftNotice)}</div>` : ''}
         ${item.locked ? `<div class="prerequisite-notice"><i data-lucide="lock-keyhole" aria-hidden="true"></i><span>${escapeHtml(item.lockReason || 'Complete Safety & Tools before opening this lesson.')}</span><button type="button" data-portal-page="safety">Open prerequisite</button></div>` : ''}
-        <div class="package-score"><span>Progress</span><strong>${score}</strong></div>
-        <div class="package-actions">${mainAction}${offlineAction}</div>
-        ${versionCount > 1 ? `<div class="package-actions"><button class="portal-secondary" type="button" data-portal-page="manager">Version history (${versionCount})</button><small>Other versions remain in Species content.</small></div>` : ''}
+        ${!staff && !manager && item.status === 'published' ? `<div class="package-score"><span>Progress</span><strong>${score}</strong></div>` : ''}
+        <div class="package-actions">${mainAction}${offlineAction}${history}</div>
         ${managerActions}
       </div>
     </article>`;
@@ -145,7 +153,7 @@ export function speciesLibrary(packages, options = {}) {
   const visible = options.singleSpecies && !options.manager ? staffLessonVersions(packages) : packages;
   return visible.length
     ? visible.map((item) => packageCard(item, { ...options, versionCount: options.singleSpecies && !options.manager ? packages.filter(version => version.slug === item.slug).length : 0 })).join('')
-    : '<div class="empty-state"><strong>No species lesson is available yet</strong><span>Each lesson requires independent review, publication and assignment before students can open it.</span></div>';
+    : '<div class="empty-state"><strong>No species lesson is available yet</strong><span>Students need a published lesson assigned to their section.</span></div>';
 }
 
 export { studentReadinessView as studentOrientationPath } from './studentReadiness.js';
@@ -169,7 +177,7 @@ export function instructorDashboard(packages, classes) {
     <div class="module-grid">
       <article><span>01</span><h2>Class sections</h2><p>See the students, safety status, and progress in your assigned classes.</p><button class="portal-secondary" data-portal-page="classes" type="button">Open sections</button></article>
       <article><span>02</span><h2>Class activities</h2><p>Choose a published lesson for a class. Started lessons keep their saved version.</p><button class="portal-secondary" data-portal-page="assignments" type="button">Manage activities</button></article>
-      <article><h2>Guided lessons</h2><p>${source ? `Start from Rabbitfish v${escapeHtml(source.version)}, add clips and instructions, then preview your draft.` : 'An available Rabbitfish version is needed to start a guided lesson.'}</p>
+      <article><h2>Guided lessons</h2><p>${source ? `Edit Rabbitfish v${escapeHtml(source.version)} clips in a new draft.` : 'Rabbitfish clips require an available Rabbitfish version.'}</p>
       ${source ? `<button type="button" class="portal-primary" data-manage-clips="${escapeHtml(source.id)}">Create guided lesson</button>` : ''}
       <button class="portal-secondary" data-portal-page="manager" type="button">Open species content</button></article>
       <article><span>04</span><h2>Student results</h2><p>Open a class section to review formative attempts and recorded feedback.</p><button class="portal-secondary" data-portal-page="classes" type="button">View class results</button></article>
@@ -177,7 +185,7 @@ export function instructorDashboard(packages, classes) {
 }
 
 export function pendingInstructorRows(records) {
-  return records.map((account) => `<tr><td>${escapeHtml(account.firstName)} ${escapeHtml(account.lastName)}</td><td>${escapeHtml(account.email)}</td><td>${titleCase(account.role)}</td><td>Pending</td><td><button class="portal-secondary" type="button" data-approve-account="${escapeHtml(account.id)}">Approve</button></td></tr>`).join('');
+  return records.map((account) => `<tr><td>${escapeHtml(account.firstName)} ${escapeHtml(account.lastName)}</td><td>${escapeHtml(account.email)}</td><td>${roleLabel(account.role)}</td><td>Pending</td><td><button class="portal-secondary" type="button" data-approve-account="${escapeHtml(account.id)}">Approve</button></td></tr>`).join('');
 }
 
 export function adminDashboard(pendingUsers, packages, classes) {
@@ -188,8 +196,8 @@ export function adminDashboard(pendingUsers, packages, classes) {
   return `
     <div class="metric-grid" aria-label="System summary">
       <article class="metric-card"><span class="metric-label">Pending approvals</span><strong>${pendingUsers.length}</strong><small>Instructor requests</small></article>
-      <article class="metric-card"><span class="metric-label">Published packages</span><strong>${packages.filter((item) => item.status === 'published').length}</strong><small>Student-ready versions</small></article>
-      <article class="metric-card"><span class="metric-label">Draft or review</span><strong>${packages.filter((item) => ['draft', 'review'].includes(item.status)).length}</strong><small>Awaiting lifecycle action</small></article>
+      <article class="metric-card"><span class="metric-label">Published packages</span><strong>${packages.filter((item) => item.status === 'published').length}</strong><small>Available for assignment</small></article>
+      <article class="metric-card"><span class="metric-label">Draft or review</span><strong>${packages.filter((item) => ['draft', 'review'].includes(item.status)).length}</strong><small>Unpublished versions</small></article>
       <article class="metric-card"><span class="metric-label">Sections</span><strong>${classes.length}</strong><small>One reusable MB 304L course</small></article>
       <article class="metric-card"><span class="metric-label">Package storage</span><strong>${storageLabel}</strong><small>Private versioned content</small></article>
     </div>
@@ -319,15 +327,17 @@ export function adminRosterView(data, preview = [], activationCodes = [], error 
   </div><div class="roster-preview">${previewTable}</div>${reportView}`;
 }
 
-export function managerView(packages, role, currentUser) {
-  const create = role === 'admin' ? `<section class="species-create-panel"><div><h2>New fish species</h2><p>Build a first lesson with custom anatomy, guided tasks and a knowledge check.</p></div><button class="portal-primary" type="button" data-add-species>Add species</button></section>` : '';
+export function managerView(packages, role, currentUser, selectedSlug = '') {
+  const create = role === 'admin' ? `<section class="species-create-panel"><div><h2>New fish species</h2><p>Create a private lesson draft with images, tasks and questions.</p></div><button class="portal-primary" type="button" data-add-species>Add species</button></section>` : '';
   const scope = role === 'admin' ? 'Import a new species or a revision. A new species requires catalogVisibility set to listed.' : 'Import a revision of an existing lesson. Only administrators can add species.';
-  const importForm = ['admin', 'instructor'].includes(role) ? `<details class="workflow-disclosure workflow-disclosure--advanced"><summary><span><strong>Advanced: import a prepared lesson file</strong><small>For authorized .aqpack files</small></span></summary><form id="packageImportForm" class="package-import-card package-import-card--nested"><p id="packageImportHelp">${scope} Include its own images, anatomy outlines, references, lesson and quiz. Drafts require independent review and administrator publication. Existing lessons and records are retained.</p><label class="portal-field" for="packageImportFile">AquaDissect lesson file<input id="packageImportFile" type="file" name="package" accept=".aqpack,.zip" aria-describedby="packageImportHelp" required></label><button class="portal-primary" type="submit">Check and import draft</button><p class="portal-message" data-import-message hidden></p></form></details>` : '';
-  const storageSummary = role === 'admin'
-    ? `<div class="manager-storage-summary"><strong>${formatBytes(packages.reduce((total, item) => total + Number(item.sizeBytes || 0), 0))}</strong><span>across ${packages.length} protected lesson version${packages.length === 1 ? '' : 's'}</span><small>Archive or restore a version while keeping its history.</small></div>`
-    : '';
-  const rabbitfish = packages.find((item) => item.slug === 'rabbitfish');
-  const rabbitfishState = rabbitfish?.status === 'published' ? 'Published' : rabbitfish?.status === 'review' ? (rabbitfish.approvalCurrent ? 'Faculty approved; ready for administrator publication' : 'Awaiting independent faculty decision') : 'Draft ready to send for faculty review';
-  const milestone = `<section class="species-milestone" aria-labelledby="speciesMilestoneTitle"><div><span class="portal-kicker">Current study focus</span><h2 id="speciesMilestoneTitle">Rabbitfish guided preparation</h2><p>Confirm the intended danggit species, anatomy and safety directions through independent faculty review. Students receive only approved, administrator-published versions.</p></div><ol><li class="${rabbitfish?.status === 'published' ? 'is-complete' : 'is-current'}"><strong>Rabbitfish</strong><span>${escapeHtml(rabbitfish ? rabbitfishState : 'No rabbitfish package available')}</span></li></ol></section>`;
-  return `${create}${milestone}${storageSummary}${importForm}<div class="species-library-grid">${speciesLibrary(packages, { manager: true, isAdmin: role === 'admin', currentUser })}</div>`;
+  const importForm = ['admin', 'instructor'].includes(role) ? `<details class="workflow-disclosure workflow-disclosure--advanced"><summary><span><strong>Import a lesson file</strong><small>For authorized .aqpack files</small></span></summary><form id="packageImportForm" class="package-import-card package-import-card--nested"><p id="packageImportHelp">${scope} Include images, outlines, references, lesson and quiz. Imports are private drafts.</p><label class="portal-field" for="packageImportFile">AquaDissect lesson file<input id="packageImportFile" type="file" name="package" accept=".aqpack,.zip" aria-describedby="packageImportHelp" required></label><button class="portal-primary" type="submit">Check and import draft</button><p class="portal-message" data-import-message hidden></p></form></details>` : '';
+  const species = [...new Map(packages.map(item => [item.slug, item])).values()];
+  const filter = species.length > 1 || selectedSlug ? `<label class="species-filter">Fish species
+    <select data-species-filter>
+      <option value="">All species</option>
+      ${species.map(item => `<option value="${escapeHtml(item.slug)}"${item.slug === selectedSlug ? ' selected' : ''}>${escapeHtml(item.commonName)} · ${escapeHtml(item.scientificName || item.slug)}</option>`).join('')}
+    </select></label>` : '';
+  const storage = role === 'admin' && packages.length
+    ? `<small>${packages.length} protected version${packages.length === 1 ? '' : 's'} · ${formatBytes(packages.reduce((total, item) => total + Number(item.sizeBytes || 0), 0))} total</small>` : '';
+  return `${create}${importForm}<div class="species-catalog-controls">${filter}${storage}</div><div class="species-library-grid">${speciesLibrary(packages, { manager: true, isAdmin: role === 'admin', currentUser })}</div>`;
 }

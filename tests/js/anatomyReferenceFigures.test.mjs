@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { referenceFigureFor } from '../../resources/js/anatomyReferenceFigures.js';
+import { anatomySourceLabel, referenceFigureFor } from '../../resources/js/anatomyReferenceFigures.js';
 import { builtInRegionMaps } from '../../resources/js/data/anatomyRegionMaps.js';
 import { regionFor } from '../../resources/js/anatomyRegions.js';
 
@@ -46,4 +46,12 @@ test('the licensed image matches the original NCBI figure bytes and retains attr
   assert.equal(createHash('sha256').update(bytes).digest('hex'), figure.imageSha256);
   assert.equal(figure.licenseUrl, 'https://creativecommons.org/licenses/by/4.0/');
   assert.match(figure.credit, /Hoai et al/);
+});
+
+test('sources display a single title and the cited figure locator without transferring an outline', () => {
+  const citation = { title: 'Specimen atlas' };
+  assert.equal(anatomySourceLabel(citation), 'Specimen atlas');
+  assert.equal(anatomySourceLabel({ ...citation, referencePlate: { figure: '<bad>', page: 0 } }), citation.title);
+  assert.equal(anatomySourceLabel({ ...citation, publisher: 'Library', referencePlate: { figure: '3-8', page: 96 } }),
+    'Library · Specimen atlas · Figure 3-8, p. 96');
 });

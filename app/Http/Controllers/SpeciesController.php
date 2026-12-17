@@ -21,6 +21,11 @@ class SpeciesController extends Controller
         $records = $catalog->for($request->user());
         if ($request->input('table') === 'content') {
             abort_if($request->user()->role === 'student', 403);
+            $slug = $request->validate(['species' => 'sometimes|string|max:120'])['species'] ?? null;
+            if ($slug !== null) {
+                $records = array_filter($records, fn ($record) => $record['slug'] === $slug);
+            }
+
             return TablePage::from($request, $records, fn ($row) => [
                 $row['commonName'].' v'.$row['version'], $row['description'], $row['status'],
             ]);

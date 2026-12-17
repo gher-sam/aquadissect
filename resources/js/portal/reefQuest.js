@@ -20,8 +20,8 @@ export function mountReefQuest(root, { getState, openPackage, openSafety }) {
   function clear() {
     version++; controller?.abort(); canPractice = false; needsSafety = false;
     node('xp').textContent = 'Not confirmed'; node('count').textContent = 'Not confirmed'; node('badges').replaceChildren();
-    node('badge-note').textContent = 'Choose a section and lesson to confirm your collection.';
-    node('safety').textContent = node('lesson').textContent = node('practice').textContent = 'Choose a lesson';
+    node('badge-note').textContent = contexts.length ? 'Select a lesson to see badges.' : 'Badges appear with assigned practice.';
+    node('safety').textContent = node('lesson').textContent = node('practice').textContent = '—';
     node('safety-icon').classList.remove('is-complete');
     node('safety-icon').closest('li')?.classList.remove('is-step-done');
     node('lesson-icon')?.classList.remove('is-complete');
@@ -37,7 +37,7 @@ export function mountReefQuest(root, { getState, openPackage, openSafety }) {
     if (!current()) return;
     const context = selected();
     if (!context) {
-      node('status').textContent = contexts.length ? 'Select your section and lesson. Rewards are not combined across versions or sections.' : 'Your teacher must arrange a permitted lesson assignment. Account and orientation guidance is below.';
+      node('status').textContent = contexts.length ? '' : 'No lesson assigned. Check your next steps below.';
       return;
     }
     const { record, section } = context;
@@ -62,7 +62,7 @@ export function mountReefQuest(root, { getState, openPackage, openSafety }) {
     if (!context.ready) {
       if (gate?.lockReason) node('status').textContent = gate.lockReason;
       node('practice').textContent = 'Prerequisite pending';
-      node('badge-note').textContent = 'Complete the assigned safety prerequisite or check your teacher’s instructions.';
+      node('badge-note').textContent = 'Check Safety & Tools or ask your instructor.';
       if (status === 'blocked' && typeof openSafety === 'function') {
         needsSafety = true;
         node('continue').disabled = false;

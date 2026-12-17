@@ -1,9 +1,8 @@
 import { helpRequest as api } from './assessmentHelp.js';
-import { escapeHtml as esc } from './format.js';
+import { escapeHtml as esc, roleLabel } from './format.js';
 import { createUuid } from '../uuid.js';
 
 const labels = { academic: 'Lesson or class activity', technical: 'Technical problem', account: 'Account access' };
-const roles = { student: 'Student', instructor: 'Instructor', program_head: 'Program Head', admin: 'Administrator' };
 const when = value => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const submitButton = (text, disabled = false) => '<button class="portal-primary" type="submit"' + (disabled ? ' disabled' : '') + '>' + text + '</button>';
 
@@ -111,7 +110,7 @@ export function setupInbox(page) {
       const draftId = detail.querySelector('form')?.dataset.request || createUuid();
       detail.innerHTML = `<div class="rh-line"><h2 tabindex="-1">${esc(labels[thread.category])}</h2><button type="button" data-state>${thread.closed ? 'Reopen' : 'Close'} conversation</button></div>
         <p>${esc(thread.requester)} · ${esc(thread.destination)}</p>
-        <ol class="rh-log">${messages.map(m => '<li class="'+(m.mine ? 'rh-mine' : '')+'"><strong>'+esc(m.mine ? 'You' : roles[m.role])+'</strong><small>'+esc(when(m.at))+'</small><p>'+esc(m.message)+'</p></li>').join('')}</ol>
+        <ol class="rh-log">${messages.map(m => '<li class="'+(m.mine ? 'rh-mine' : '')+'"><strong>'+esc(m.mine ? 'You' : roleLabel(m.role))+'</strong><small>'+esc(when(m.at))+'</small><p>'+esc(m.message)+'</p></li>').join('')}</ol>
         ${older || messagePage > 1 ? '<div class="rh-actions"><button type="button" data-older '+(!older?'disabled':'')+'>Older messages</button><button type="button" data-newer '+(messagePage<=1?'disabled':'')+'>Newer messages</button></div>' : ''}
         ${thread.closed ? '<p class="rh-note">Closed conversations are deleted after 90 days. Reopen to reply.</p>' : '<form class="rh-form"><label>Your reply<textarea name="message" maxlength="2000" rows="3" required></textarea></label>'+submitButton('Send reply')+'</form>'}<p data-thread-status role="status"></p>`;
       if (!thread.closed) {

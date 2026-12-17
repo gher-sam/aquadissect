@@ -1,5 +1,5 @@
 import { request } from './api.js';
-import { escapeHtml as e } from './format.js';
+import { escapeHtml as e, roleLabel } from './format.js';
 import { setupNavigationGroups } from './interface.js';
 
 const dateText = (value) => value ? new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -23,13 +23,12 @@ export function setupWorkspaceShell(portal, user) {
   setupNavigationGroups(portal, user?.role);
   const accountButton = portal.querySelector('#workspaceAccountButton');
   if (accountButton && user) {
-    const roles = { student: 'Student', instructor: 'Instructor', program_head: 'Program Head', admin: 'Admin' };
     const name = String(user.firstName || user.name || 'Account').trim();
-    const roleLabel = roles[user.role] || '';
-    accountButton.innerHTML = roleLabel
-      ? `<span>${e(name)}</span><span class="workspace-account-role">${e(roleLabel)}</span>`
+    const label = roleLabel(user.role, '');
+    accountButton.innerHTML = label
+      ? `<span>${e(name)}</span><span class="workspace-account-role">${e(label)}</span>`
       : e(name);
-    accountButton.setAttribute('aria-label', roleLabel ? `${name} (${roleLabel}) account menu` : `${name} account menu`);
+    accountButton.setAttribute('aria-label', label ? `${name} (${label}) account menu` : `${name} account menu`);
   }
   const searchWrap = portal.querySelector('.workspace-search');
   const search = portal.querySelector('#workspaceSearch');

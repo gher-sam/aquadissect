@@ -22,9 +22,9 @@
       <form class="registration-card auth-card--registration" id="registrationForm" data-google-registration="{{ $googleClaim ? 'true' : 'false' }}">
         <div class="registration-heading">
           <button class="auth-back-button" type="button" data-portal-page="login"><i data-lucide="arrow-left" aria-hidden="true"></i><span>Back to sign in</span></button>
-          <span class="portal-kicker">Faculty account request</span>
+
           <h1>Request instructor access</h1>
-          <p>Instructor requests require administrator approval. Students receive accounts from the administrator.</p>
+          <p>An administrator must approve your request. Students use their assigned accounts.</p>
         </div>
 
         @if($googleRequired && ! $googleClaim)
@@ -32,7 +32,7 @@
           @include('partials.google-access', ['intent' => 'register'])
           @unless(\App\Support\GoogleAccess::ready())<p role="status">Google registration is being configured. Please contact the administrator.</p>@endunless
         @else
-        <p class="registration-process-note">@if($googleClaim)<strong>Step 2 of 2:</strong> Google email verified. Confirm your details. You will sign in with Google after approval.@else<strong>One form</strong> Complete your account and academic details, then submit them for administrator review.@endif</p>
+        <p class="registration-process-note">@if($googleClaim)<strong>Step 2 of 2:</strong> Google email verified. Confirm your details. You will sign in with Google after approval.@else Enter your account and academic details.@endif</p>
 
         <div class="registration-grid">
           <label class="portal-field" for="registrationFirstName"><span>First name</span><span class="portal-input-control"><i data-lucide="user" aria-hidden="true"></i><input id="registrationFirstName" name="firstName" required autocomplete="given-name" value="{{ $googleClaim['first_name'] ?? '' }}"></span></label>
@@ -52,7 +52,6 @@
         </div>
         @if($googleClaim)<a class="portal-link" href="{{ route('google.redirect', ['intent' => 'register']) }}">Use another Google account</a>@endif
         @endif
-        <div class="registration-note"><strong>Instructor access:</strong> the request remains pending until an administrator verifies and approves it.</div>
         <p class="portal-message" id="registrationMessage" role="alert" hidden></p>
         <div class="registration-actions">
           <button class="portal-secondary" type="button" data-portal-page="login">Cancel</button>

@@ -502,9 +502,7 @@ summary:active {
 .learning-module-manager-card,
 .prompt-studio-form,
 .prompt-output,
-.safety-experience,
-.manager-storage-summary,
-.species-milestone {
+.safety-experience {
   border-color: var(--color-border);
   border-radius: 18px;
   color: var(--color-foreground);
@@ -512,83 +510,11 @@ summary:active {
   box-shadow: var(--shadow-md);
 }
 
-.species-milestone {
-  display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(360px, 1.1fr);
-  gap: 24px;
-  margin-bottom: 18px;
-  padding: 24px;
-}
-
-.species-milestone h2 {
-  margin: 5px 0 8px;
-  color: var(--color-primary-deep);
-}
-
-.species-milestone p {
-  margin: 0;
-  color: var(--color-muted-text);
-}
-
-.species-milestone ol {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: milestone;
-}
-
-.species-milestone li {
-  position: relative;
-  min-height: 58px;
-  padding: 10px 12px 10px 50px;
-  border: 1px solid var(--color-border);
-  border-radius: 13px;
-  background-color: #f5f9ff;
-  counter-increment: milestone;
-}
-
-.species-milestone li::before {
-  position: absolute;
-  top: 11px;
-  left: 12px;
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border-radius: 50%;
-  color: #2f405c;
-  background-color: #eaf4ff;
-  content: counter(milestone);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.species-milestone li.is-complete::before {
-  color: #ffffff;
-  background-color: #002c83;
-  content: '✓';
-}
-
-.species-milestone li.is-current {
-  border-color: #c9d9ea;
-  background-color: #f5f9ff;
-}
-
-.species-milestone li.is-current::before {
-  color: #ffffff;
-  background-color: var(--color-primary);
-}
-
-.species-milestone strong,
-.species-milestone span,
 .review-waiting-note strong,
 .review-waiting-note span {
   display: block;
 }
 
-.species-milestone span,
 .review-waiting-note span {
   margin-top: 2px;
   color: var(--color-muted-text);
@@ -1031,10 +957,6 @@ summary:active {
 /* Smaller screens keep the next action visible and controls easy to tap. */
 @media (max-width: 900px) {
   .prompt-studio-steps {
-    grid-template-columns: 1fr;
-  }
-
-  .species-milestone {
     grid-template-columns: 1fr;
   }
 }

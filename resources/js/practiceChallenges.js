@@ -161,6 +161,9 @@ export function createPracticeChallenges(dialog, entry, { currentUser, refreshIc
       const user = currentUser();
       if (!user) return;
       context = { packageId: String(manifest.id), version: manifest.packageVersion, classId, userId: String(user.id), title: manifest.contentData.lesson.title };
+      entry.querySelector('small').textContent = user.role === 'student'
+        ? 'Match functions, collect XP, and earn badges.'
+        : 'Preview only. No rewards are saved.';
       entry.hidden = false;
     },
     clear() {

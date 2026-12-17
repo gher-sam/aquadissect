@@ -17,7 +17,7 @@ import { createPracticeChallenges } from './practiceChallenges.js';
 import { createViewer } from './viewerFactory.js';
 import '../css/anatomy-regions.css';
 import { lessonStepPresentation } from './lessonStepPresentation.js';
-import { referenceFigureFor, showReferenceFigure, closeReferenceFigure, referenceFigureSnapshot } from './anatomyReferenceFigures.js';
+import { anatomySourceLabel, referenceFigureFor, showReferenceFigure, closeReferenceFigure, referenceFigureSnapshot } from './anatomyReferenceFigures.js';
 import { setupAquaPortal } from './portal/index.js';
 import '../css/style.css';
 import '../css/fishEnhancements.css';
@@ -84,7 +84,7 @@ app.innerHTML = `
           <button class="primary-button" id="primaryAction" type="button"><span>Continue</span><i data-lucide="arrow-right"></i></button>
           <div class="secondary-actions"><button class="text-button" id="previousStep" type="button" disabled><i data-lucide="arrow-left"></i><span>Previous</span></button><button class="text-button" id="freeExplore" type="button"><i data-lucide="sparkles"></i><span>Explore freely</span></button></div>
         </div>
-        <button class="practice-entry" id="practiceEntry" type="button" hidden><i data-lucide="sparkles" aria-hidden="true"></i><span><strong>Practice challenges</strong><small>Match functions, collect XP, and earn badges.</small></span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+        <button class="practice-entry" id="practiceEntry" type="button" hidden><i data-lucide="sparkles" aria-hidden="true"></i><span><strong>Practice challenges</strong><small></small></span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
       </aside>
       <section class="viewer-panel" aria-label="Layered aquatic anatomy viewer">
         <div class="scene" id="scene" tabindex="0" aria-describedby="sceneInstructions">
@@ -403,7 +403,7 @@ function renderSelectedPart(id) {
   state.selected = id;
   state.model.selectPart(id);
   const region = state.model.regionStatus?.(id);
-  const regionNote = region ? `<div class="anatomy-selection-note"><strong>${region.available ? 'Structure outline' : 'Outline not available'}</strong><p>${escapeHtml(region.available ? 'The outline follows this image. Specimens may vary; confirm anatomy with your instructor.' : region.reason)}</p>${region.sources?.length ? `<details><summary>Anatomy sources</summary>${region.sources.map(source => `<a href="${escapeHtml(source.url)}" target="_blank" rel="noreferrer">${escapeHtml(source.publisher || source.title)} · ${escapeHtml(source.title)}</a>${source.scope ? `<small class="anatomy-source-scope">${escapeHtml(source.scope)}</small>` : ''}`).join('')}</details>` : ''}</div>` : '';
+  const regionNote = region ? `<div class="anatomy-selection-note"><strong>${region.available ? 'Structure outline' : 'Outline not available'}</strong><p>${escapeHtml(region.available ? 'The outline follows this image. Specimens may vary; confirm anatomy with your instructor.' : region.reason)}</p>${region.sources?.length ? `<details><summary>Anatomy sources</summary>${region.sources.map(source => `<a href="${escapeHtml(source.url)}" target="_blank" rel="noreferrer">${escapeHtml(anatomySourceLabel(source))}</a>${source.scope ? `<small class="anatomy-source-scope">${escapeHtml(source.scope)}</small>` : ''}`).join('')}</details>` : ''}</div>` : '';
   elements.selectedCard.innerHTML = `<div class="selected-card__content"><div class="selected-card__heading"><span class="selected-swatch" style="--part-color:${partColor(part)}"></span><span><small>${escapeHtml(part.system)}</small><h3>${escapeHtml(part.name)}</h3></span></div><p>${escapeHtml(part.summary)}</p><details><summary>More detail <i data-lucide="chevron-right"></i></summary><p>${escapeHtml(part.detail)}</p></details>${regionNote}</div>`;
   for (const [index, source] of (region?.sources || []).entries()) {
     if (!referenceFigureFor(source, part, state.manifest)) continue;
@@ -450,6 +450,9 @@ function renderStep(direction = 0) {
   elements.stepTitle.textContent = presentation.title;
   elements.stepDescription.textContent = presentation.description;
   elements.stepPrompt.textContent = presentation.prompt;
+  // Some lessons repeat the orientation prompt verbatim in the persistent safety notice.
+  const taskCard = elements.stepPrompt.closest('.task-card');
+  taskCard.hidden = !presentation.prompt || presentation.prompt.trim() === elements.lessonSafety.textContent.trim();
   const video = state.manifest.assetRecords?.[definition.videoAsset];
   const videoUrl = ['video/mp4', 'video/webm'].includes(video?.mimeType) ? video.url : null;
   const provenance = state.manifest.assetProvenance?.[definition.videoAsset] || {};
@@ -485,7 +488,7 @@ function renderStep(direction = 0) {
     elements.stepEyebrow,
     elements.stepTitle,
     elements.stepDescription,
-    elements.stepPrompt.closest('.task-card'),
+    taskCard.hidden ? null : taskCard,
     elements.targetList.hidden ? null : elements.targetList,
     elements.quiz.hidden ? null : elements.quiz,
   ], direction);

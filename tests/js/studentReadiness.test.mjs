@@ -35,7 +35,7 @@ test('queued safety completion remains pending and the lesson stays locked', () 
 });
 test('unassigned activities, unpublished versions and archived sections never get an open button', () => {
   const missing = { ...section(1, { required: 0, satisfied: true }), assignments: [] };
-  assert.equal(readinessSections([missing])[0].lessons[0].status, 'Waiting for your teacher');
+  assert.equal(readinessSections([missing])[0].lessons[0].status, 'Waiting for your instructor');
   assert.equal(readinessSections([missing])[0].safety.status, 'Not assigned');
   assert.equal(readinessSections([section(1, { satisfied: true })], [{ ...packages[0], status: 'review' }])[0].lessons[0].status, 'Unavailable');
   assert.deepEqual(readinessSections([{ ...missing, status: 'archived' }]), []);

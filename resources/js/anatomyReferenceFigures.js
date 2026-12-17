@@ -19,6 +19,16 @@ const figures = Object.freeze({
   }),
 });
 
+// Source plates identify a page in the cited work, never a boundary on the lesson image.
+export function anatomySourceLabel(source) {
+  const label = source.publisher && source.publisher !== source.title
+    ? `${source.publisher} · ${source.title}` : source.title;
+  const plate = source.referencePlate;
+  if (!plate || typeof plate.figure !== 'string' || !/^[\w.-]{1,30}$/.test(plate.figure)
+    || !Number.isSafeInteger(plate.page) || plate.page < 1) return label;
+  return `${label} · Figure ${plate.figure}, p. ${plate.page}`;
+}
+
 export function referenceFigureFor(source, part, manifest) {
   const figure = Object.hasOwn(figures, source?.figureId) ? figures[source.figureId] : null;
   if (!figure || part?.name !== figure.partName || part.layer !== figure.layer

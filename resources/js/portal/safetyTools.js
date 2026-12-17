@@ -1,4 +1,4 @@
-import { escapeHtml, titleCase } from './format.js';
+import { escapeHtml, roleLabel, titleCase } from './format.js';
 import { moduleSaveMessage } from './moduleProgress.js';
 import { createUuid } from '../uuid.js';
 import { motionAllowed, onMotionChange } from '../motionPreferences.js';
@@ -106,7 +106,7 @@ function staffCard(module, role, currentUser, classes = []) {
     </div>
     <p>${escapeHtml(module.description)}</p>
     <dl class="module-audit-grid"><div><dt>Tools</dt><dd>${module.toolCount}</dd></div><div><dt>Validated</dt><dd>${validated}</dd></div><div><dt>Assets</dt><dd>${module.assetCount}</dd></div><div><dt>Reviews</dt><dd>${module.reviewCount}</dd></div></dl>
-    ${module.latestReview ? `<div class="module-review-summary"><strong>${escapeHtml(titleCase(module.latestReview.decision.replace('_', ' ')))}</strong><span>${escapeHtml(module.latestReview.reviewerRole)}</span><p>${escapeHtml(module.latestReview.notes)}</p>${module.latestReview.evidenceReference ? `<small>Evidence: ${escapeHtml(module.latestReview.evidenceReference)}</small>` : ''}</div>` : ''}
+    ${module.latestReview ? `<div class="module-review-summary"><strong>${escapeHtml(titleCase(module.latestReview.decision.replace('_', ' ')))}</strong><span>${escapeHtml(roleLabel(module.latestReview.reviewerRole, 'Independent reviewer'))}</span><p>${escapeHtml(module.latestReview.notes)}</p>${module.latestReview.evidenceReference ? `<small>Evidence: ${escapeHtml(module.latestReview.evidenceReference)}</small>` : ''}</div>` : ''}
     ${role === 'admin' && module.status === 'review' && module.approvalCurrent ? `<fieldset><legend>Assign this version to sections</legend><p>Choose the sections that should receive this required module. Leave every box clear to publish without changing assignments.</p>${classes.filter(item => item.status === 'active' && item.courseCode === 'MB-304L').map(item => `<label class="portal-check"><input type="checkbox" data-module-publish-section value="${item.id}"><span>${escapeHtml(item.name)} · ${escapeHtml(item.academicYear)} · semester ${escapeHtml(item.semester)} · ${item.studentCount} learners</span></label>`).join('')}</fieldset>` : ''}
     <div class="package-actions">
       <button class="portal-secondary" type="button" data-open-learning-module="${module.id}">Preview module</button>

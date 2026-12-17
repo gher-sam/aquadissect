@@ -1,3 +1,22 @@
+.species-catalog-controls, .species-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.species-catalog-controls { justify-content: space-between; margin: 14px 0; }
+.species-filter { min-width: 0; max-width: 100%; font-weight: 700; }
+.species-filter select {
+  min-width: 0;
+  max-width: min(100%, 30rem);
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #b9cde2;
+  border-radius: 10px;
+  background: #fff;
+  color: #183755;
+  font: 500 16px Figtree, sans-serif;
+}
 .species-create-panel { border:1px solid #c9dcef; background:#f4f9ff; padding:18px; border-radius:14px; margin-bottom:18px; }
 .species-create-panel p { margin-bottom:0; }
 .species-editor {
